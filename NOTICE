@@ -1,0 +1,20 @@
+XingRui Manager / 星瑞管家
+Copyright (c) 2026 XingRui Manager contributors.
+Project license: GNU Affero General Public License v3.0 (see LICENSE).
+The LICENSE text is synchronized verbatim from the origin repository's initial commit.
+
+Runtime dependencies (resolved versions recorded by Gradle):
+- Kotlin standard library / kotlinx.coroutines: Apache License 2.0, JetBrains and contributors.
+- AndroidX Activity, Core, Lifecycle, Navigation: Apache License 2.0, Android Open Source Project contributors.
+- Jetpack Compose UI, Foundation, Material 3: Apache License 2.0, Android Open Source Project contributors.
+Android platform APIs are provided by the target operating system.
+
+Build/test tools are separate from runtime distribution:
+- Android Gradle Plugin: Apache License 2.0.
+- Gradle: Apache License 2.0.
+- JUnit 4.13.2: Eclipse Public License 1.0.
+
+The AGPL-3.0 LICENSE applies to XingRui Manager and repository integration code, not to independently licensed dependencies.
+Dependency license texts and resolved-component inventory are included under licenses/ in release source archives.
+Local JDK/SDK, third-party binaries, signing keys, device dumps and browser profiles are not distributed in the source repository.
+The UI references Flyme Auto styling; this project is not an official Geely/ECARX/Meizu product.

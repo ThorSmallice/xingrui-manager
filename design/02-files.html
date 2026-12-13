@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>星瑞管家 · 文件管理</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/icons.js"></script>
+<script src="assets/chrome.js"></script>
+</head>
+<body data-page="files" data-title="文件管理"
+      data-info-icon="hdd" data-info-tone="blue"
+      data-info-label="当前磁盘" data-info-value="内部存储 · 可用 25.6 GB" data-info-pct="60">
+
+<div class="stage">
+  <div class="ambient"><div class="grid"></div></div>
+  <header id="topbar"></header>
+
+  <main class="content h">
+
+    <!-- 左侧存储源 -->
+    <aside class="sidenav">
+      <section class="card tight" style="flex:0 0 auto">
+        <div class="nav-label">存储位置</div>
+        <div class="nav-item active"><span data-i="hdd"></span>内部存储<span class="count">60%</span></div>
+        <div class="nav-item"><span data-i="sd"></span>U 盘 / SD 卡<span class="count">已挂载</span></div>
+        <div class="nav-item"><span data-i="wifi"></span>共享目录<span class="count">2</span></div>
+        <div class="divider"></div>
+        <div class="nav-label">快捷入口</div>
+        <div class="nav-item"><span data-i="download"></span>下载<span class="count">18</span></div>
+        <div class="nav-item"><span data-i="apk"></span>安装包<span class="count">3</span></div>
+        <div class="nav-item"><span data-i="clock"></span>最近访问</div>
+        <div class="nav-item"><span data-i="shield"></span>收藏夹<span class="count">7</span></div>
+      </section>
+
+      <section class="card tight" style="flex:1 1 auto">
+        <div class="card-head tight">
+          <div class="card-title" style="font-size:.9375rem"><span data-i="storage"></span>内部存储</div>
+          <span class="t-xs num">64 GB</span>
+        </div>
+        <div class="bar thin mb-3"><i style="width:60%"></i></div>
+        <div class="flex between center mb-3">
+          <span class="t-xs">已用 38.4 GB</span><span class="t-xs">可用 25.6 GB</span>
+        </div>
+        <div class="col gap-2" style="margin-top:auto">
+          <div class="flex between center"><span class="t-xs">应用</span><span class="t-xs num">9.6 GB</span></div>
+          <div class="flex between center"><span class="t-xs">媒体</span><span class="t-xs num">8.4 GB</span></div>
+          <div class="flex between center"><span class="t-xs">系统</span><span class="t-xs num">18.2 GB</span></div>
+          <div class="flex between center"><span class="t-xs">其他</span><span class="t-xs num">2.2 GB</span></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 文件列表 -->
+    <section class="card grow" style="padding:1.25rem 1.5rem">
+      <div class="flex between center" style="flex:0 0 auto">
+        <div class="flex center gap-3">
+          <div class="btn icon" data-i="back"></div>
+          <div class="flex center gap-2 t-body">
+            <span class="muted">内部存储</span>
+            <span class="dim" data-i="chevron" style="width:.875rem;height:.875rem;display:inline-flex"></span>
+            <span class="muted">Download</span>
+            <span class="dim" data-i="chevron" style="width:.875rem;height:.875rem;display:inline-flex"></span>
+            <span style="font-weight:600">车载应用</span>
+          </div>
+        </div>
+        <div class="flex center gap-2">
+          <div class="chip" style="height:2.25rem;padding:0 .875rem"><span data-i="search"></span>搜索文件</div>
+          <div class="btn icon" data-i="sort"></div>
+          <div class="btn icon" data-i="grid"></div>
+          <div class="btn icon" data-i="more"></div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="thead" style="flex:0 0 auto">
+        <span style="width:2.75rem"></span>
+        <span class="grow">名称</span>
+        <span style="width:7rem;text-align:right">大小</span>
+        <span style="width:8rem;text-align:right">修改时间</span>
+        <span style="width:7rem;text-align:right">类型</span>
+      </div>
+
+      <div class="card-body" style="overflow:hidden;padding-top:.25rem">
+
+        <div class="row">
+          <div class="ico-box" data-i="folder"></div>
+          <div class="row-main"><div class="row-name">高德地图</div><div class="row-meta">3 个项目 · 文件夹</div></div>
+          <span class="t-sm num" style="width:7rem;text-align:right">1.8 GB</span>
+          <span class="t-sm num" style="width:8rem;text-align:right">11-18 13:20</span>
+          <span style="width:7rem;text-align:right"><span class="chip">文件夹</span></span>
+        </div>
+
+        <div class="row sel">
+          <div class="ico-box violet" data-i="apk"></div>
+          <div class="row-main"><div class="row-name">高德地图车机版_v8.1.0.apk</div><div class="row-meta">APK · 签名有效 · 可安装</div></div>
+          <span class="t-sm num" style="width:7rem;text-align:right">126.4 MB</span>
+          <span class="t-sm num" style="width:8rem;text-align:right">11-18 14:18</span>
+          <span style="width:7rem;text-align:right"><span class="chip violet">安装包</span></span>
+        </div>
+
+        <div class="row">
+          <div class="ico-box violet" data-i="apk"></div>
+          <div class="row-main"><div class="row-name">XingRui_Manager_v1.0.0.apk</div><div class="row-meta">APK · 签名有效 · 待安装</div></div>
+          <span class="t-sm num" style="width:7rem;text-align:right">28.6 MB</span>
+          <span class="t-sm num" style="width:8rem;text-align:right">11-18 13:52</span>
+          <span style="width:7rem;text-align:right"><span class="chip violet">安装包</span></span>
+        </div>
+
+        <div class="row">
+          <div class="ico-box blue" data-i="file"></div>
+          <div class="row-main"><div class="row-name">行车记录仪_20261118_1412.mp4</div><div class="row-meta">视频 · H.265 · 1920×1080</div></div>
+          <span class="t-sm num" style="width:7rem;text-align:right">1.24 GB</span>
+          <span class="t-sm num" style="width:8rem;text-align:right">11-18 14:12</span>
+          <span style="width:7rem;text-align:right"><span class="chip">视频</span></span>
+        </div>
+
+        <div class="row">
+          <div class="ico-box blue" data-i="file"></div>
+          <div class="row-main"><div class="row-name">2026-11 保养记录.pdf</div><div class="row-meta">文档 · 4 页</div></div>
+          <span class="t-sm num" style="width:7rem;text-align:right">2.4 MB</span>
+          <span class="t-sm num" style="width:8rem;text-align:right">11-16 09:35</span>
+          <span style="width:7rem;text-align:right"><span class="chip">文档</span></span>
+        </div>
+
+        <div class="row">
+          <div class="ico-box" data-i="folder"></div>
+          <div class="row-main"><div class="row-name">离线地图包</div><div class="row-meta">12 个项目 · 文件夹</div></div>
+          <span class="t-sm num" style="width:7rem;text-align:right">6.2 GB</span>
+          <span class="t-sm num" style="width:8rem;text-align:right">11-14 20:08</span>
+          <span style="width:7rem;text-align:right"><span class="chip">文件夹</span></span>
+        </div>
+
+        <div class="row">
+          <div class="ico-box" data-i="file"></div>
+          <div class="row-main"><div class="row-name">车机主题_午夜蓝.zip</div><div class="row-meta">压缩包 · 18.6 MB</div></div>
+          <span class="t-sm num" style="width:7rem;text-align:right">18.6 MB</span>
+          <span class="t-sm num" style="width:8rem;text-align:right">11-12 17:44</span>
+          <span style="width:7rem;text-align:right"><span class="chip">压缩包</span></span>
+        </div>
+
+      </div>
+
+      <div class="flex between center" style="flex:0 0 auto;padding-top:.75rem;border-top:1px solid var(--stroke)">
+        <span class="t-xs">共 7 个项目 · 已选 1 项 · 可用 25.6 GB</span>
+        <div class="flex gap-2">
+          <div class="chip" style="height:2rem"><span data-i="copy"></span>复制</div>
+          <div class="chip" style="height:2rem"><span data-i="external"></span>移动</div>
+          <div class="chip red" style="height:2rem"><span data-i="trash"></span>删除</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 详情 -->
+    <aside class="col gap-4" style="width:23rem;flex:0 0 auto">
+      <section class="card tight" style="flex:0 0 auto">
+        <div class="card-head tight">
+          <div class="card-title" style="font-size:.9375rem"><span data-i="info"></span>文件详情</div>
+          <div class="btn icon" data-i="close" style="width:2rem;height:2rem"></div>
+        </div>
+        <div class="flex gap-3 center mb-4">
+          <div class="ico-box lg violet" data-i="apk"></div>
+          <div class="col grow" style="min-width:0">
+            <div class="row-name">高德地图车机版_v8.1.0.apk</div>
+            <div class="t-xs mt-1">APK · 126.4 MB</div>
+          </div>
+        </div>
+
+        <div class="col gap-3">
+          <div class="flex between"><span class="t-xs">包名</span><span class="t-xs num" style="color:var(--text-1)">com.autonavi.amapauto</span></div>
+          <div class="flex between"><span class="t-xs">版本</span><span class="t-xs num" style="color:var(--text-1)">8.1.0 (8100)</span></div>
+          <div class="flex between"><span class="t-xs">最低系统</span><span class="t-xs num" style="color:var(--text-1)">Android 8.0</span></div>
+          <div class="flex between center"><span class="t-xs">签名</span><span class="chip green" style="height:1.5rem">校验通过</span></div>
+          <div class="flex between"><span class="t-xs">路径</span><span class="t-xs" style="color:var(--text-1)">/Download/车载应用</span></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="flex gap-2">
+          <div class="btn primary" style="flex:1" data-i="install"><span style="margin-left:.35rem">安装</span></div>
+          <div class="btn" data-i="share"></div>
+          <div class="btn" data-i="more"></div>
+        </div>
+      </section>
+
+      <section class="card tight grow">
+        <div class="card-head tight">
+          <div class="card-title" style="font-size:.9375rem"><span data-i="clock"></span>最近打开</div>
+        </div>
+        <div class="col gap-1">
+          <div class="row" style="min-height:3rem;padding:.5rem">
+            <div class="ico-box" data-i="file" style="width:2.25rem;height:2.25rem;border-radius:.75rem"></div>
+            <div class="row-main"><div class="row-name" style="font-size:.8125rem">2026-11 保养记录.pdf</div><div class="row-meta">今天 09:35</div></div>
+          </div>
+          <div class="row" style="min-height:3rem;padding:.5rem">
+            <div class="ico-box" data-i="file" style="width:2.25rem;height:2.25rem;border-radius:.75rem"></div>
+            <div class="row-main"><div class="row-name" style="font-size:.8125rem">行车记录仪_1412.mp4</div><div class="row-meta">今天 14:12</div></div>
+          </div>
+          <div class="row" style="min-height:3rem;padding:.5rem">
+            <div class="ico-box" data-i="folder" style="width:2.25rem;height:2.25rem;border-radius:.75rem"></div>
+            <div class="row-main"><div class="row-name" style="font-size:.8125rem">离线地图包</div><div class="row-meta">11-14 20:08</div></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer id="smartbar"></footer>
+  <div class="watermark">星瑞管家 · UI 设计稿 v1.0 · 文件管理</div>
+</div>
+
+</body>
+</html>

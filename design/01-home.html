@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>星瑞管家 · 首页</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/icons.js"></script>
+<script src="assets/chrome.js"></script>
+</head>
+<body data-page="home" data-title="首页"
+      data-info-icon="storage" data-info-tone="blue"
+      data-info-label="本机存储" data-info-value="已用 38.4 GB / 64 GB" data-info-pct="60">
+
+<div class="stage">
+  <div class="ambient"><div class="grid"></div></div>
+  <header id="topbar"></header>
+
+  <main class="content h">
+
+    <!-- 左：主区 -->
+    <div class="col grow gap-5" style="min-height:0">
+
+      <!-- 三大功能入口 -->
+      <div class="flex gap-5" style="height:15rem;flex:0 0 auto">
+
+        <section class="card grow" style="justify-content:space-between">
+          <div class="flex between center">
+            <div class="ico-box xl gradient" data-i="folder"></div>
+            <div class="btn icon" data-i="chevron" style="opacity:.5"></div>
+          </div>
+          <div>
+            <div class="t-title">文件管理</div>
+            <div class="t-sm mt-2">浏览本机、U 盘与共享目录</div>
+            <div class="flex gap-2 mt-3">
+              <span class="chip accent"><span class="dot"></span>内部存储 64 GB</span>
+              <span class="chip">12 个文件夹</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card grow" style="justify-content:space-between">
+          <div class="flex between center">
+            <div class="ico-box xl violet" data-i="apk"></div>
+            <div class="btn icon" data-i="chevron" style="opacity:.5"></div>
+          </div>
+          <div>
+            <div class="t-title">应用安装</div>
+            <div class="t-sm mt-2">扫描 APK、校验签名并静默安装</div>
+            <div class="flex gap-2 mt-3">
+              <span class="chip amber"><span class="dot"></span>3 个待安装</span>
+              <span class="chip">已装 46 个</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card grow" style="justify-content:space-between">
+          <div class="flex between center">
+            <div class="ico-box xl green" data-i="hotspot"></div>
+            <div class="btn icon" data-i="chevron" style="opacity:.5"></div>
+          </div>
+          <div>
+            <div class="t-title">无线传输</div>
+            <div class="t-sm mt-2">开启热点，手机扫码互传文件</div>
+            <div class="flex gap-2 mt-3">
+              <span class="chip green"><span class="dot"></span>热点已开启</span>
+              <span class="chip">2 台在线</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 存储 + 最近活动 -->
+      <div class="flex gap-5 grow" style="min-height:0">
+
+        <section class="card" style="flex:1 1 38%">
+          <div class="card-head">
+            <div class="card-title"><span data-i="storage"></span>存储概览</div>
+            <span class="chip">内部存储</span>
+          </div>
+          <div class="card-body flex gap-5 center">
+            <div class="ring" style="--p:60">
+              <div class="ring-in">
+                <b class="num">60%</b>
+                <span>已使用</span>
+              </div>
+            </div>
+            <div class="col grow gap-3">
+              <div>
+                <div class="flex between center" style="margin-bottom:.35rem">
+                  <span class="t-sm">系统与固件</span><span class="t-sm num" style="color:var(--text-1)">18.2 GB</span>
+                </div>
+                <div class="bar thin"><i style="width:48%"></i></div>
+              </div>
+              <div>
+                <div class="flex between center" style="margin-bottom:.35rem">
+                  <span class="t-sm">已装应用</span><span class="t-sm num" style="color:var(--text-1)">9.6 GB</span>
+                </div>
+                <div class="bar thin"><i style="width:26%"></i></div>
+              </div>
+              <div>
+                <div class="flex between center" style="margin-bottom:.35rem">
+                  <span class="t-sm">媒体文件</span><span class="t-sm num" style="color:var(--text-1)">8.4 GB</span>
+                </div>
+                <div class="bar thin"><i style="width:22%"></i></div>
+              </div>
+              <div>
+                <div class="flex between center" style="margin-bottom:.35rem">
+                  <span class="t-sm">其他缓存</span><span class="t-sm num" style="color:var(--text-1)">2.2 GB</span>
+                </div>
+                <div class="bar thin"><i style="width:6%"></i></div>
+              </div>
+              <div class="divider"></div>
+              <div class="flex between center">
+                <span class="t-sm">可用空间</span>
+                <span class="t-sec num" style="color:#7DE7BB">25.6 GB</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" style="flex:1 1 62%">
+          <div class="card-head">
+            <div class="card-title"><span data-i="clock"></span>最近活动<span class="card-sub">今天</span></div>
+            <div class="flex gap-2">
+              <span class="chip accent">全部</span>
+              <span class="chip">传输</span>
+              <span class="chip">安装</span>
+            </div>
+          </div>
+          <div class="card-body" style="overflow:hidden">
+
+            <div class="row">
+              <div class="ico-box green" data-i="install"></div>
+              <div class="row-main">
+                <div class="row-name">高德地图车机版_v8.1.0.apk</div>
+                <div class="row-meta">安装成功 · 签名校验通过 · 耗时 12.4 秒</div>
+              </div>
+              <div class="row-tail"><span class="chip green">已完成</span><span class="t-xs num">14:18</span></div>
+            </div>
+
+            <div class="row">
+              <div class="ico-box blue" data-i="transfer"></div>
+              <div class="row-main">
+                <div class="row-name">行车记录仪_20261118_1412.mp4</div>
+                <div class="row-meta">来自 iPhone 15 Pro · 1.24 GB · 46 MB/s</div>
+              </div>
+              <div class="row-tail">
+                <div class="bar thin" style="width:6rem"><i style="width:78%"></i></div>
+                <span class="t-xs num" style="width:2.6rem;text-align:right">78%</span>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="ico-box violet" data-i="apk"></div>
+              <div class="row-main">
+                <div class="row-name">XingRui_Manager_v1.0.0.apk</div>
+                <div class="row-meta">已下载到 /Download · 28.6 MB · 待安装</div>
+              </div>
+              <div class="row-tail"><span class="chip amber">待安装</span><span class="t-xs num">13:52</span></div>
+            </div>
+
+            <div class="row">
+              <div class="ico-box" data-i="sd"></div>
+              <div class="row-main">
+                <div class="row-name">USB 存储设备已接入</div>
+                <div class="row-meta">SanDisk 64 GB · FAT32 · 可读写</div>
+              </div>
+              <div class="row-tail"><span class="chip">已挂载</span><span class="t-xs num">13:40</span></div>
+            </div>
+
+            <div class="row">
+              <div class="ico-box" data-i="users"></div>
+              <div class="row-main">
+                <div class="row-name">HUAWEI Mate 60 已连接热点</div>
+                <div class="row-meta">192.168.43.137 · 传输速率 38 MB/s</div>
+              </div>
+              <div class="row-tail"><span class="chip green">在线</span><span class="t-xs num">13:22</span></div>
+            </div>
+
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 右：设备状态 -->
+    <aside class="col gap-5" style="width:27rem;flex:0 0 auto">
+
+      <section class="card grow">
+        <div class="card-head">
+          <div class="card-title"><span data-i="car"></span>设备状态</div>
+          <span class="chip green"><span class="dot"></span>运行中</span>
+        </div>
+
+        <div class="flex center gap-4" style="padding:.5rem 0 1.25rem">
+          <div class="ico-box xl" style="width:5.25rem;height:5.25rem;border-radius:1.625rem;background:linear-gradient(135deg,rgba(76,155,255,.28),rgba(123,224,255,.10));border-color:rgba(76,155,255,.28);color:#9FD0FF" data-i="car"></div>
+          <div class="col">
+            <div class="t-title">星瑞 · 车载终端</div>
+            <div class="t-xs mt-2">亿咖通 E02 · Android 12</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="col gap-4" style="padding-top:.25rem">
+          <div class="flex between center">
+            <span class="t-sm">芯片平台</span>
+            <span class="t-sm" style="color:var(--text-1)">ECARX E02 · 8 核</span>
+          </div>
+          <div class="flex between center">
+            <span class="t-sm">运行内存</span>
+            <span class="t-sm num" style="color:var(--text-1)">3.1 GB / 8 GB</span>
+          </div>
+          <div class="bar thin"><i style="width:39%"></i></div>
+          <div class="flex between center">
+            <span class="t-sm">显示分辨率</span>
+            <span class="t-sm num" style="color:var(--text-1)">1920 × 1080</span>
+          </div>
+          <div class="flex between center">
+            <span class="t-sm">网络</span>
+            <span class="t-sm" style="color:var(--text-1)">4G · Wi-Fi 5</span>
+          </div>
+          <div class="flex between center">
+            <span class="t-sm">系统版本</span>
+            <span class="t-sm num" style="color:var(--text-1)">XingRui OS 1.0.0</span>
+          </div>
+          <div class="flex between center">
+            <span class="t-sm">本次运行</span>
+            <span class="t-sm num" style="color:var(--text-1)">02:41:18</span>
+          </div>
+        </div>
+
+        <div class="grow"></div>
+
+        <div class="flex gap-2">
+          <div class="btn" style="flex:1" data-i="refresh"><span style="margin-left:.4rem">刷新</span></div>
+          <div class="btn" style="flex:1" data-i="settings"><span style="margin-left:.4rem">设置</span></div>
+        </div>
+      </section>
+
+    </aside>
+  </main>
+
+  <footer id="smartbar"></footer>
+  <div class="watermark">星瑞管家 · UI 设计稿 v1.0 · 1920×1080</div>
+</div>
+
+</body>
+</html>

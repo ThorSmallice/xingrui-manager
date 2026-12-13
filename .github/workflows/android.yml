@@ -1,0 +1,30 @@
+name: Android build
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      # GitHub SHA-256 repositories require a Git version supporting that object format.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install compile SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+      - name: Verify
+        run: chmod +x gradlew && ./gradlew :xingrui-manager:assembleDebug :xingrui-manager:testDebugUnitTest :xingrui-manager:lintDebug --console=plain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-verification
+          path: |
+            apps/xingrui-manager/build/outputs/apk/debug/*.apk
+            apps/xingrui-manager/build/reports/
+            apps/xingrui-manager/build/test-results/

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">星瑞管家</string>
+    <string name="video_wallpaper_name">星瑞管家视频壁纸</string>
+    <string name="bt_pick_file">选择要发送的文件</string>
+</resources>

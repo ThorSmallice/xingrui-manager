@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="星瑞互传">
+<meta name="theme-color" content="#05070c">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.json">
+<title>星瑞管家 · 互传</title>
+<style>
+  :root{
+    --bg:#05070c; --card:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
+    --txt:#f2f6fb; --txt2:#a3b3c6; --txt3:#6f829a;
+    --a1:#4c9bff; --a2:#7be0ff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--txt);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    overflow:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;
+    background:
+      radial-gradient(55% 42% at 15% -5%, rgba(76,155,255,.28), transparent 65%),
+      radial-gradient(45% 35% at 95% 5%, rgba(140,124,255,.22), transparent 60%),
+      radial-gradient(60% 40% at 50% 110%, rgba(123,224,255,.10), transparent 60%);
+  }
+  .app{
+    position:relative;display:flex;flex-direction:column;height:100%;width:100%;max-width:560px;margin:0 auto;
+    padding:calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 6px);
+  }
+  header{display:flex;align-items:center;gap:10px;padding:6px 0 2px}
+  header h1{font-size:19px;font-weight:700;margin:0;letter-spacing:.5px}
+  header .sp{flex:1}
+  .iconbtn{
+    width:36px;height:36px;border-radius:50%;background:var(--card);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;color:var(--txt2);font-size:18px;line-height:1;
+  }
+  .iconbtn:active{opacity:.7}
+
+  main{flex:1;position:relative;overflow:hidden}
+  .view{position:absolute;top:0;right:0;bottom:0;left:0;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+  .view.on{display:flex}
+  #v-home{justify-content:space-between}
+  .actions{margin-top:auto}
+
+  /* ---------- 主页面 ---------- */
+  .hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:8px}
+  .ring{
+    width:108px;height:108px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(145deg,var(--a1),var(--a2));
+    box-shadow:0 10px 34px rgba(76,155,255,.35);
+  }
+  .ring img{width:108px;height:108px;border-radius:50%;display:block}
+  .name{font-size:25px;font-weight:700;margin:18px 0 6px}
+  .state{font-size:13.5px;color:var(--txt2);display:flex;align-items:center;gap:6px}
+  .dot{width:7px;height:7px;border-radius:50%;background:#3ed598;box-shadow:0 0 10px #3ed598}
+  .dot.off{background:#ff6b6b;box-shadow:0 0 10px #ff6b6b}
+
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px 0 10px}
+  .act{
+    background:var(--card);border:1px solid var(--line);border-radius:22px;
+    padding:22px 10px 18px;display:flex;flex-direction:column;align-items:center;gap:12px;
+    cursor:pointer;transition:transform .12s ease, background .12s ease;
+  }
+  .act:active{transform:scale(.97);background:rgba(255,255,255,.1)}
+  .act b{font-size:15px;font-weight:500;color:var(--txt)}
+  .act svg{width:46px;height:46px}
+
+  /* ---------- 记录 ---------- */
+  .h2{font-size:13px;color:var(--txt3);margin:18px 2px 8px;letter-spacing:.5px}
+  /* 滑动单元格：动作区宽度跟着滑动增长，红色只出现在露出来的那一截里，
+     既不会盖住「查看/下载」，也不会从半透明卡片下透出来（Vant SwipeCell 的做法） */
+  .rwrap{
+    position:relative;margin-bottom:10px;border-radius:16px;overflow:hidden;
+    background:transparent;touch-action:pan-y;-webkit-user-select:none;user-select:none;
+  }
+  .acts{
+    position:absolute;top:0;right:0;bottom:0;width:0;overflow:hidden;z-index:0;
+    background:#E25555;border-radius:0 16px 16px 0;transition:width .18s cubic-bezier(.2,.7,.3,1);
+  }
+  .act-del{
+    position:absolute;top:0;right:0;bottom:0;width:84px;display:flex;align-items:center;
+    justify-content:center;border:0;background:transparent;color:#fff;cursor:pointer;
+    font-family:inherit;font-size:14px;font-weight:600;padding:0;
+  }
+  .row{
+    position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;padding:13px 14px;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    transition:transform .18s cubic-bezier(.2,.7,.3,1);will-change:transform;
+  }
+  .rwrap.dragging .row,.rwrap.dragging .acts{transition:none}
+  .line1{display:flex;align-items:center;gap:8px}
+  .line1 .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;font-weight:500}
+  .line2{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+  .line2 .sz{font-size:12px;color:var(--txt3);white-space:nowrap;margin-right:auto;flex:0 0 auto}
+  .row a{
+    color:var(--a2);text-decoration:none;font-size:13px;padding:6px 11px;
+    border:1px solid rgba(123,224,255,.32);border-radius:10px;white-space:nowrap;
+  }
+  .row a.alt{color:var(--txt2);border-color:var(--line)}
+  .empty{color:var(--txt3);font-size:13px;text-align:center;padding:40px 0}
+  .hint{font-size:12px;color:var(--txt3);margin:0 2px 10px;line-height:1.6}
+  .dl.got{color:#3ed598;border-color:rgba(62,213,152,.34);opacity:.85}
+  .banner{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:12px;
+    background:linear-gradient(135deg,rgba(76,155,255,.18),rgba(123,224,255,.10));
+    border:1px solid rgba(76,155,255,.35);border-radius:16px;font-size:13px;color:#cfe4ff}
+  .banner b{color:#fff}
+  .banner button{margin-left:auto;background:linear-gradient(135deg,var(--a1),var(--a2));color:#04121f;
+    border:0;border-radius:11px;padding:9px 14px;font-size:13px;font-weight:700}
+  .from{font-size:11px;padding:2px 7px;border-radius:7px;white-space:nowrap;flex:0 0 auto}
+  .from.dev{color:#7be0ff;background:rgba(76,155,255,.16);border:1px solid rgba(76,155,255,.3)}
+  .from.ph{color:#c9b8ff;background:rgba(140,124,255,.16);border:1px solid rgba(140,124,255,.3)}
+  .from.ot{color:#cfd8e6;background:rgba(255,255,255,.08);border:1px solid var(--line);
+           max-width:42%;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- 设置 ---------- */
+  .kv{display:flex;justify-content:space-between;gap:14px;padding:13px 2px;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
+  .kv span:first-child{color:var(--txt3)}
+  .kv span:last-child{color:var(--txt);text-align:right;word-break:break-all}
+  .tip{margin-top:16px;padding:14px 16px;background:rgba(76,155,255,.1);border:1px solid rgba(76,155,255,.28);
+       border-radius:16px;font-size:13px;line-height:1.7;color:#cfe4ff}
+  .tip b{color:#fff}
+
+  /* ---------- 底部 tab ---------- */
+  nav{display:flex;justify-content:center;gap:6px;padding:8px 0 4px}
+  .tab{
+    flex:1;max-width:118px;height:52px;border-radius:16px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:3px;color:var(--txt3);font-size:11.5px;
+    border:1px solid transparent;
+  }
+  .tab svg{width:21px;height:21px}
+  .tab.on{color:#04121f;background:linear-gradient(145deg,var(--a1),var(--a2));font-weight:600}
+
+  /* ---------- 上传进度 ---------- */
+  /* 上传中：就是「记录」里的那一行，进度条画在卡片内部最下方，不再单独出一张卡 */
+  .upbar{height:4px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden;margin-top:9px}
+  .upbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .15s}
+
+  /* 横屏 / 矮视口：整体压缩，保证两块操作卡始终可见 */
+  @media (max-height:560px){
+    header{padding:2px 0 0}
+    header h1{font-size:16px}
+    .ring,.ring img{width:60px;height:60px}
+    .name{font-size:18px;margin:7px 0 2px}
+    .state{font-size:12px}
+    .hero{flex:0 0 auto;justify-content:flex-start;padding:0 0 4px}
+    .actions{padding:4px 0 0;gap:10px}
+    .act{padding:10px 6px 9px;border-radius:15px;gap:7px}
+    .act svg{width:26px;height:26px}
+    .act b{font-size:12.5px}
+    .tab{height:42px;border-radius:12px;font-size:10.5px}
+    .tab svg{width:18px;height:18px}
+    nav{padding:3px 0 0}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>星瑞管家互传</h1>
+    <div class="sp"></div>
+    <div class="iconbtn" id="more">⋯</div>
+  </header>
+
+  <main>
+    <!-- 互传 -->
+    <section class="view on" id="v-home">
+      <div class="hero">
+        <div class="ring"><img src="/icon.png" alt=""></div>
+        <div class="name">{{NAME}}</div>
+        <div class="state"><i class="dot" id="dot"></i><span id="stat">正在连接…</span></div>
+      </div>
+      <div class="actions">
+        <label class="act">
+          <svg viewBox="0 0 48 48" fill="none">
+            <rect x="4" y="8" width="40" height="32" rx="7" stroke="#7be0ff" stroke-width="2.4"/>
+            <circle cx="17" cy="19" r="4" fill="#4c9bff"/>
+            <path d="M7 34l10-9 7 6 8-8 9 11" stroke="#7be0ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <b>发送照片或视频</b>
+          <input type="file" accept="image/*,video/*" multiple hidden id="fimg">
+        </label>
+        <label class="act">
+          <svg viewBox="0 0 48 48" fill="none">
+            <path d="M6 16a5 5 0 015-5h9l4 5h13a5 5 0 015 5v14a5 5 0 01-5 5H11a5 5 0 01-5-5V16z" stroke="#7be0ff" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M6 22h36" stroke="#7be0ff" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+          <b>发送文件</b>
+          <input type="file" multiple hidden id="ffile">
+        </label>
+      </div>
+    </section>
+
+    <!-- 记录 -->
+    <section class="view" id="v-records">
+      <div class="h2">收到的文件 · /sdcard/Download/XingRui</div>
+      <div id="banner" class="banner" style="display:none"></div>
+      <div class="hint">App 发来的文件可「查看」或「下载」（下载过显示「再次下载」）；本机上传的媒体点「查看」后可长按存相册</div>
+      <div id="list"><div class="empty">加载中…</div></div>
+    </section>
+
+    <!-- 设置 -->
+    <section class="view" id="v-settings">
+      <div class="h2">连接信息</div>
+      <div class="kv"><span>设备</span><span>{{NAME}}</span></div>
+      <div class="kv"><span>服务地址</span><span>http://{{IP}}:{{PORT}}</span></div>
+      <div class="kv"><span>接收目录</span><span>/sdcard/Download/XingRui</span></div>
+      <div class="tip">
+        <b>装到桌面：</b>点 Safari 底部的「分享」按钮，选「添加到主屏幕」，
+        以后从桌面图标打开就是全屏互传页，和原生 App 一样。
+      </div>
+      <div class="tip" style="background:rgba(255,255,255,.05);border-color:var(--line);color:var(--txt2)">
+        本页由车机/手机端的「星瑞管家」直接提供，同一 Wi-Fi 下即可互传，不经过任何服务器。
+      </div>
+    </section>
+  </main>
+  <div style="text-align:center;font-size:11px;padding:3px;color:var(--txt3)">
+    星瑞管家 · AGPL v3 · <a href="/source.zip" style="color:var(--a2)">对应源代码</a> · <a href="/license" target="_blank" rel="noopener" style="color:var(--a2)">许可全文</a>
+  </div>
+
+  <nav>
+    <div class="tab on" data-v="home">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 12l7-7 3 3-4 4h9v4h-9l4 4-3 3-7-7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      互传
+    </div>
+    <div class="tab" data-v="records">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 7a2 2 0 012-2h4l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2V7z" stroke="currentColor" stroke-width="1.8"/></svg>
+      记录
+    </div>
+    <div class="tab" data-v="settings">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      设置
+    </div>
+  </nav>
+</div>
+
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var stat = $('stat'), dot = $('dot'), list = $('list');
+
+  /* ---- tab ---- */
+  var tabs = document.querySelectorAll('.tab');
+  Array.prototype.forEach.call(tabs, function(t){
+    t.addEventListener('click', function(){
+      Array.prototype.forEach.call(tabs, function(x){ x.classList.remove('on'); });
+      t.classList.add('on');
+      var v = t.getAttribute('data-v');
+      ['home','records','settings'].forEach(function(k){
+        $('v-' + k).classList.toggle('on', k === v);
+      });
+      if (v === 'records') load();
+    });
+  });
+  $('more').addEventListener('click', function(){ document.querySelector('.tab[data-v=settings]').click(); });
+
+  /* ---- 在线状态 ---- */
+  function ping(){
+    fetch('/info', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
+      stat.textContent = '已就绪 · ' + j.name;
+      dot.classList.remove('off');
+    }).catch(function(){
+      stat.textContent = '连接已断开';
+      dot.classList.add('off');
+    });
+  }
+  ping(); setInterval(ping, 5000);
+
+  /* ---- 文件列表 ---- */
+  function fmt(n){
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+    if (n < 1073741824) return (n/1048576).toFixed(1) + ' MB';
+    return (n/1073741824).toFixed(2) + ' GB';
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function isMedia(n){ return /\.(jpe?g|png|gif|webp|heic|heif|mp4|m4v|mov)$/i.test(n); }
+
+  /* 设备指纹：每台设备（浏览器）一个稳定 ID，上传时随 X-Device 头带给车机。
+     记录行据此判断「是不是我本机传的」，而不是靠文件名或路径去猜；
+     两台手机各自打开网页，谁传的就显示「来自本机」，别人传的显示对方设备名。
+     优先用 localStorage 里的随机 ID；隐私模式存不下时退化成设备特征哈希。 */
+  var DEV = (function(){
+    var id = '';
+    try { var s = JSON.parse(localStorage.getItem('xr_dev') || 'null'); if (s && s.id) id = s.id; } catch (e) {}
+    if (!id) {
+      id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      try { localStorage.setItem('xr_dev', JSON.stringify({id: id})); } catch (e) { id = fpHash(); }
+    }
+    return {id: id};
+  })();
+  function fpHash(){
+    var s = [navigator.userAgent, screen.width + 'x' + screen.height, screen.colorDepth,
+             navigator.language, navigator.platform || '',
+             (function(){ try { return Intl.DateTimeFormat().resolvedOptions().timeZone; }
+                          catch (e) { return ''; } })()].join('|');
+    var h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return 'u' + h.toString(36);
+  }
+
+  var RECV = {};
+  try { RECV = JSON.parse(localStorage.getItem('xr_recv') || '{}') || {}; } catch (e) { RECV = {}; }
+  function saveRecv(){ try { localStorage.setItem('xr_recv', JSON.stringify(RECV)); } catch (e) {} }
+  var banner = document.getElementById('banner');
+  var current = [];
+  var UPLOADING = null;   // 当前正在上传的那个文件 {name, pct}
+
+  function hasUpRow(){
+    for (var i = 0; i < current.length; i++) {
+      if (current[i].uploading && current[i].dev === DEV.id) return true;
+    }
+    return false;
+  }
+  function upPct(x){
+    if (UPLOADING && x.dev === DEV.id) return Math.max(1, Math.min(100, UPLOADING.pct));
+    var t = x.upTotal || 0;
+    return t > 0 ? Math.max(1, Math.min(100, Math.round((x.upDone || 0) * 100 / t))) : 0;
+  }
+  function viewLink(x){
+    return '<a target="_blank" rel="noopener" href="/file?path=' + encodeURIComponent(x.path) + '">查看</a>';
+  }
+  function dlLink(x){
+    var got = !!RECV[x.path];
+    return '<a class="dl' + (got ? ' got' : ' alt') + '" data-dl="1" data-p="' + esc(x.path) + '"' +
+           ' href="/file?dl=1&path=' + encodeURIComponent(x.path) + '">' + (got ? '再次下载' : '下载') + '</a>';
+  }
+
+  function render(){
+    if (!current.length) {
+      list.innerHTML = '<div class="empty">还没有收到文件</div>';
+      banner.style.display = 'none';
+      return;
+    }
+    list.innerHTML = current.map(function(x){
+      var fromApp = x.from !== 'iphone';
+      // 本机 = 这台设备上传的：有指纹就比指纹，旧记录没有指纹时按本机处理
+      var mine = !fromApp && (!x.dev || x.dev === DEV.id);
+      var busy = !!x.uploading;
+      var media = isMedia(x.name);
+      var chip = fromApp ? '<span class="from dev">来自 App</span>'
+               : mine ? '<span class="from ph">来自本机</span>'
+                      : '<span class="from ot">来自 ' + esc(x.devName || '其他设备') + '</span>';
+      var actions = '';
+      if (!busy) {
+        if (mine) {
+          // 本机传的：文件本来就在这台手机上，媒体只给「查看」，普通文件只留左滑删除
+          if (media) actions = viewLink(x);
+        } else {
+          // App（或别的设备）发来的：查看 + 下载；下载过的显示「再次下载」
+          actions = viewLink(x) + dlLink(x);
+        }
+      }
+      // 上传中：不再单独出卡片，同一行的底部画进度条，且不给查看/下载
+      var bar = busy ? '<div class="upbar"><i style="width:' + upPct(x) + '%"></i></div>' : '';
+      return '<div class="rwrap" data-p="' + esc(x.path) + '">' +
+               '<div class="acts"><button type="button" class="act-del" data-del="1">删除</button></div>' +
+               '<div class="row">' +
+                 '<div class="line1"><span class="nm">' + esc(x.name) + '</span></div>' +
+                 '<div class="line2">' + chip +
+                   '<span class="sz">' + (busy ? (x.upTotalText || fmt(x.upTotal || x.size)) : x.sizeText) + '</span>' +
+                   actions + '</div>' + bar +
+               '</div></div>';
+    }).join('');
+    Array.prototype.forEach.call(list.querySelectorAll('a[data-dl]'), function(a){
+      a.addEventListener('click', function(){
+        RECV[a.getAttribute('data-p')] = Date.now();
+        saveRecv(); setTimeout(load, 600);
+      });
+    });
+    Array.prototype.forEach.call(list.querySelectorAll('.act-del'), function(btn){
+      btn.addEventListener('click', function(e){
+        e.stopPropagation();
+        var wrap = btn.parentNode.parentNode;
+        var p = wrap.getAttribute('data-p');
+        if (!p || !confirm('删除这个文件？')) return;
+        fetch('/delete?path=' + encodeURIComponent(p), {method:'DELETE'})
+          .then(function(response){ if (!response.ok) throw new Error('删除失败'); load(); })
+          .catch(function(error){ alert(error.message); });
+      });
+    });
+    Array.prototype.forEach.call(list.querySelectorAll('.rwrap'), bindSwipe);
+    // 「接收全部」= App 发来、还没下载过的（图片视频现在也能下载）
+    var pending = current.filter(function(x){
+      return x.from !== 'iphone' && !x.uploading && !RECV[x.path];
+    });
+    if (pending.length) {
+      banner.style.display = 'flex';
+      banner.innerHTML = '<span>App 发来 <b>' + pending.length + '</b> 个新文件</span>' +
+        '<button id="recvAll">接收全部</button>';
+      document.getElementById('recvAll').onclick = function(){ receiveAll(pending); };
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  /* 左滑露出删除：动作区宽度跟着滑动增长（Vant SwipeCell 思路），
+     内容与红色区始终相邻，按钮不会压在「查看/下载」上。
+     Pointer Events 同时覆盖手指与鼠标：按住鼠标往左拖也能滑开。 */
+  var SWIPE_W = 84;
+
+  function closeAllSwipe(except){
+    Array.prototype.forEach.call(document.querySelectorAll('.rwrap.open'), function(w){
+      if (w !== except && w._close) w._close();
+    });
+  }
+  document.addEventListener('pointerdown', function(e){
+    Array.prototype.forEach.call(document.querySelectorAll('.rwrap.open'), function(w){
+      if (!w.contains(e.target) && w._close) w._close();
+    });
+  }, true);
+
+  function bindSwipe(wrap){
+    var row = wrap.querySelector('.row');
+    var acts = wrap.querySelector('.acts');
+    var startX = null, startY = 0, base = 0, dragging = false, decided = false;
+    var suppressUntil = 0;
+
+    function apply(v){
+      v = Math.max(-SWIPE_W, Math.min(0, v));
+      row.style.transform = v ? 'translateX(' + v + 'px)' : '';
+      acts.style.width = (-v) + 'px';
+    }
+    function settle(open){
+      wrap.classList.remove('dragging');
+      wrap.classList.toggle('open', !!open);
+      row.style.transform = open ? 'translateX(-' + SWIPE_W + 'px)' : '';
+      acts.style.width = open ? SWIPE_W + 'px' : '0px';
+    }
+    wrap._close = function(){ if (wrap.classList.contains('open')) settle(false); };
+
+    wrap.addEventListener('pointerdown', function(e){
+      if (e.pointerType === 'mouse') {
+        if (e.button !== 0) return;                       // 只认左键
+        try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      startX = e.clientX; startY = e.clientY;
+      base = wrap.classList.contains('open') ? -SWIPE_W : 0;
+      dragging = false; decided = false;
+    });
+    // 链接默认可以被鼠标拖成「拖拽链接」，那会打断滑动手势
+    wrap.addEventListener('dragstart', function(e){ e.preventDefault(); });
+    wrap.addEventListener('pointermove', function(e){
+      if (startX === null) return;
+      var dx = e.clientX - startX, dy = e.clientY - startY;
+      if (!decided) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        decided = true;
+        if (Math.abs(dx) <= Math.abs(dy) * 1.1) { startX = null; return; }   // 纵向滚动，交给页面
+        dragging = true;
+        wrap.classList.add('dragging');
+        try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      if (!dragging) return;
+      apply(base + dx);
+      if (e.cancelable) e.preventDefault();
+    }, {passive:false});
+    function end(e){
+      if (startX === null) return;
+      var dx = e.clientX - startX;
+      if (dragging) {
+        var v = Math.max(-SWIPE_W, Math.min(0, base + dx));
+        var open = v < -SWIPE_W / 2;
+        settle(open);
+        if (open) closeAllSwipe(wrap);
+        suppressUntil = Date.now() + 400;   // 这次手势之后别再触发「查看/下载」
+      }
+      startX = null; dragging = false;
+    }
+    wrap.addEventListener('pointerup', end);
+    wrap.addEventListener('pointercancel', function(){
+      startX = null; dragging = false; wrap.classList.remove('dragging');
+    });
+
+    /* 滑动结束后浏览器还会补一个 click，这里吃掉；展开状态下点内容则先收起 */
+    wrap.addEventListener('click', function(e){
+      if (Date.now() < suppressUntil) { e.preventDefault(); e.stopPropagation(); return; }
+      if (e.target && e.target.closest && e.target.closest('.act-del')) return;
+      if (wrap.classList.contains('open')) {
+        e.preventDefault(); e.stopPropagation(); wrap._close();
+      }
+    }, true);
+  }
+  function receiveAll(items){
+    var i = 0;
+    (function next(){
+      if (i >= items.length) { setTimeout(load, 800); return; }
+      var x = items[i++];
+      var a = document.createElement('a');
+      a.href = '/file?dl=1&path=' + encodeURIComponent(x.path);
+      a.download = x.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      RECV[x.path] = Date.now(); saveRecv();
+      setTimeout(next, 1200);   // iOS 需要间隔，否则后续下载会被拦截
+    })();
+  }
+
+  function load(){
+    fetch('/list', {cache:'no-store'}).then(function(r){ return r.json(); })
+      .then(function(a){ current = a; render(); })
+      .catch(function(){ list.innerHTML = '<div class="empty">读取失败</div>'; });
+  }
+
+  /* ---- 上传：进度直接画进「记录」里的同一行 ----
+     不再单独渲染「上传中」卡片：选完文件立刻切到「记录」，
+     服务端一开始写盘就在 /list 里出现这一行（uploading=true），
+     本行底部画进度条、不显示查看/下载，传完它自动变回普通记录。 */
+  var renderTimer = null, loadTimer = null;
+  function scheduleRender(){
+    if (renderTimer) return;
+    renderTimer = setTimeout(function(){ renderTimer = null; render(); }, 120);
+  }
+  function scheduleLoad(delay){
+    if (loadTimer) return;
+    loadTimer = setTimeout(function(){ loadTimer = null; load(); }, delay || 150);
+  }
+  function uploadOne(file, item){
+    return new Promise(function(resolve){
+      var x = new XMLHttpRequest();
+      x.open('POST', '/upload?name=' + encodeURIComponent(file.name));
+      try { x.setRequestHeader('X-Device', DEV.id); } catch (e) {}
+      x.upload.onprogress = function(e){
+        if (e.lengthComputable) item.pct = Math.round(e.loaded / e.total * 100);
+        UPLOADING = item;
+        if (!hasUpRow()) scheduleLoad(120);   // 服务端还没建出这一行：稍后再拉一次列表
+        scheduleRender();
+      };
+      x.onloadend = function(){ resolve(); };
+      UPLOADING = item;
+      x.send(file);
+      scheduleLoad(60);
+    });
+  }
+  async function queue(fileList){
+    // 选完文件后 input.value 会被清空，FileList 也会跟着变空，
+    // 所以先拷成数组，后面逐个上传时还能拿到每一个文件。
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    // 选完文件立刻切到「记录」
+    document.querySelector('.tab[data-v=records]').click();
+    for (var i = 0; i < files.length; i++) {
+      var item = {name: files[i].name, pct: 0};
+      UPLOADING = item;
+      render();
+      await uploadOne(files[i], item);
+      UPLOADING = null;
+      await new Promise(function(r){ setTimeout(r, 150); });   // 等服务端收尾（去掉 uploading 标记）
+      load();
+    }
+  }
+  $('fimg').addEventListener('change', function(e){ queue(e.target.files); e.target.value = ''; });
+  $('ffile').addEventListener('change', function(e){ queue(e.target.files); e.target.value = ''; });
+
+  load();
+  /* 有上传在进行（可能是别的设备）时轻量轮询，让进度条活着 */
+  setInterval(function(){
+    for (var i = 0; i < current.length; i++) {
+      if (current[i].uploading) { load(); return; }
+    }
+  }, 1500);
+  /* 服务端 SSE：有人在传文件时立刻刷新，不用手动下拉 */
+  try {
+    var es = new EventSource('/events');
+    es.onmessage = function (ev) {
+      var d = null;
+      try { d = JSON.parse(ev.data); } catch (e) {}
+      if (!d || d.type === 'list') load();
+    };
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

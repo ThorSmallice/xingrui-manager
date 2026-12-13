@@ -1,0 +1,43 @@
+# Local-only authentication and runtime assets
+**/local.properties
+**/offline-mfi/
+**/runtime-assets/
+*.p7b
+*.p12
+*.pfx
+*.key
+# Build and local toolchains
+.gradle/
+.kotlin/
+**/build/
+.tools/
+.tmp/
+local.properties
+.idea/
+*.iml
+# Signing material never belongs in source control
+keystore/
+*.jks
+*.keystore
+*.pk8
+*.pem
+signing.properties
+# Local outputs, browser sessions and device records
+dist/
+log/
+.edge-profile/
+**/.edge-profile/
+docs/会话上下文*
+docs/车机操作记录.md
+docs/车机信息.md
+# Retired one-off migration scripts
+tools/patch_*.py
+tools/build_demo.py
+testapp/
+.DS_Store
+Thumbs.db
+**/__pycache__/
+design/_vp*.html
+design/preview/_*.png
+.tmp-xr*.png
+design/probe.py

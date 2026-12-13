@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>星瑞管家 · 应用安装</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/icons.js"></script>
+<script src="assets/chrome.js"></script>
+</head>
+<body data-page="apk" data-title="应用安装"
+      data-info-icon="apk" data-info-tone="violet"
+      data-info-label="安装任务" data-info-value="2 个进行中 · 1 个待安装" data-info-pct="45">
+
+<div class="stage">
+  <div class="ambient"><div class="grid"></div></div>
+  <header id="topbar"></header>
+
+  <main class="content h">
+
+    <!-- 左：APK 列表 -->
+    <section class="card grow" style="padding:1.25rem 1.5rem">
+
+      <div class="flex between center" style="flex:0 0 auto">
+        <div class="flex center gap-3">
+          <div class="card-title"><span data-i="apk"></span>安装包</div>
+          <span class="chip violet">3 个待安装</span>
+        </div>
+        <div class="flex center gap-2">
+          <div class="chip" style="height:2.25rem;padding:0 .875rem"><span data-i="search"></span>搜索 APK</div>
+          <div class="btn" data-i="refresh"><span style="margin-left:.4rem">重新扫描</span></div>
+          <div class="btn icon" data-i="more"></div>
+        </div>
+      </div>
+
+      <div class="flex gap-2 mt-4" style="flex:0 0 auto">
+        <span class="chip accent">全部 3</span>
+        <span class="chip">可安装 2</span>
+        <span class="chip amber">需确认 1</span>
+        <span class="chip red">签名冲突 0</span>
+        <span class="grow"></span>
+        <span class="chip"><span data-i="hdd"></span>扫描路径：/Download · U 盘</span>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="thead" style="flex:0 0 auto">
+        <span style="width:2.75rem"></span>
+        <span class="grow">应用 / 包名</span>
+        <span style="width:6.5rem;text-align:right">版本</span>
+        <span style="width:6rem;text-align:right">大小</span>
+        <span style="width:8.5rem;text-align:right">状态</span>
+      </div>
+
+      <div class="card-body" style="overflow:hidden;padding-top:.25rem">
+
+        <div class="row sel">
+          <div class="ico-box violet" data-i="apk"></div>
+          <div class="row-main">
+            <div class="row-name">高德地图车机版</div>
+            <div class="row-meta">com.autonavi.amapauto · APK 签名有效</div>
+          </div>
+          <span class="t-sm num" style="width:6.5rem;text-align:right">8.1.0</span>
+          <span class="t-sm num" style="width:6rem;text-align:right">126.4 MB</span>
+          <span style="width:8.5rem;text-align:right"><span class="chip green"><span class="dot"></span>可安装</span></span>
+        </div>
+
+        <div class="row">
+          <div class="ico-box violet" data-i="apk"></div>
+          <div class="row-main">
+            <div class="row-name">星瑞管家</div>
+            <div class="row-meta">com.xingrui.manager · APK 签名有效</div>
+          </div>
+          <span class="t-sm num" style="width:6.5rem;text-align:right">1.0.0</span>
+          <span class="t-sm num" style="width:6rem;text-align:right">28.6 MB</span>
+          <span style="width:8.5rem;text-align:right"><span class="chip green"><span class="dot"></span>可安装</span></span>
+        </div>
+
+        <div class="row">
+          <div class="ico-box amber" data-i="apk"></div>
+          <div class="row-main">
+            <div class="row-name">酷我音乐车机版</div>
+            <div class="row-meta">cn.kuwo.player · 与已安装版本签名不一致</div>
+          </div>
+          <span class="t-sm num" style="width:6.5rem;text-align:right">6.2.1</span>
+          <span class="t-sm num" style="width:6rem;text-align:right">84.2 MB</span>
+          <span style="width:8.5rem;text-align:right"><span class="chip amber"><span class="dot"></span>需确认</span></span>
+        </div>
+
+        <div class="divider" style="margin:1rem 0 .75rem"></div>
+
+        <div class="flex between center mb-3" style="flex:0 0 auto">
+          <div class="card-title" style="font-size:.9375rem"><span data-i="install"></span>安装任务</div>
+          <span class="t-xs">支持静默安装 · 需系统签名权限</span>
+        </div>
+
+        <div class="row">
+          <div class="ico-box blue" data-i="install"></div>
+          <div class="row-main">
+            <div class="row-name">高德地图车机版 正在安装</div>
+            <div class="row-meta">正在优化应用（dex2oat）· 约 8 秒</div>
+            <div class="bar thin mt-2" style="width:100%"><i style="width:72%"></i></div>
+          </div>
+          <div class="row-tail"><span class="t-sm num">72%</span></div>
+        </div>
+
+        <div class="row">
+          <div class="ico-box blue" data-i="install"></div>
+          <div class="row-main">
+            <div class="row-name">星瑞管家 等待安装</div>
+            <div class="row-meta">排队中 · 队列第 2 位</div>
+            <div class="bar thin mt-2" style="width:100%"><i style="width:0%"></i></div>
+          </div>
+          <div class="row-tail"><span class="t-sm num">0%</span></div>
+        </div>
+
+        <div class="row">
+          <div class="ico-box green" data-i="check"></div>
+          <div class="row-main">
+            <div class="row-name">离线地图数据包 已完成</div>
+            <div class="row-meta">校验通过 · 耗时 12.4 秒 · 14:18</div>
+          </div>
+          <div class="row-tail"><span class="chip green">成功</span></div>
+        </div>
+
+      </div>
+
+      <div class="flex between center" style="flex:0 0 auto;padding-top:.75rem;border-top:1px solid var(--stroke)">
+        <span class="t-xs">安装模式：静默安装（系统签名）· 未知来源已授权</span>
+        <div class="flex gap-2">
+          <div class="chip" style="height:2rem"><span data-i="shield"></span>校验签名</div>
+          <div class="chip" style="height:2rem"><span data-i="trash"></span>安装后清理</div>
+          <div class="btn primary" data-i="install" style="margin-left:.5rem"><span style="margin-left:.4rem">全部安装</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右：详情 -->
+    <aside class="col gap-4" style="width:24rem;flex:0 0 auto">
+      <section class="card tight">
+        <div class="flex gap-4 center">
+          <div class="ico-box xl" style="background:linear-gradient(135deg,#4C9BFF,#7BE0FF);border-color:transparent;color:#04121F" data-i="apk"></div>
+          <div class="col grow" style="min-width:0">
+            <div class="t-sec">高德地图车机版</div>
+            <div class="t-xs mt-1">v8.1.0 · 126.4 MB</div>
+            <div class="flex gap-2 mt-2">
+              <span class="chip green"><span class="dot"></span>签名有效</span>
+              <span class="chip">arm64-v8a</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="col gap-3">
+          <div class="flex between"><span class="t-xs">包名</span><span class="t-xs num" style="color:var(--text-1)">com.autonavi.amapauto</span></div>
+          <div class="flex between"><span class="t-xs">版本号</span><span class="t-xs num" style="color:var(--text-1)">8.1.0 (8100)</span></div>
+          <div class="flex between"><span class="t-xs">最低系统</span><span class="t-xs num" style="color:var(--text-1)">Android 8.0</span></div>
+          <div class="flex between"><span class="t-xs">目标系统</span><span class="t-xs num" style="color:var(--text-1)">Android 12</span></div>
+          <div class="flex between"><span class="t-xs">ABI</span><span class="t-xs num" style="color:var(--text-1)">arm64-v8a, v7a</span></div>
+          <div class="flex between"><span class="t-xs">来源</span><span class="t-xs" style="color:var(--text-1)">/Download/车载应用</span></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="col gap-2">
+          <div class="flex between center mb-2">
+            <span class="t-xs">权限申请</span>
+            <span class="t-xs num">6 项</span>
+          </div>
+          <div class="flex wrap gap-2">
+            <span class="chip">定位</span>
+            <span class="chip">存储</span>
+            <span class="chip">麦克风</span>
+            <span class="chip">通知</span>
+            <span class="chip amber">后台定位</span>
+            <span class="chip amber">读取应用</span>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="flex gap-2">
+          <div class="btn primary" style="flex:1" data-i="install"><span style="margin-left:.35rem">立即安装</span></div>
+          <div class="btn" data-i="info"></div>
+          <div class="btn" data-i="trash"></div>
+        </div>
+      </section>
+
+      <section class="card tight grow">
+        <div class="card-head tight">
+          <div class="card-title" style="font-size:.9375rem"><span data-i="apps"></span>已安装应用</div>
+          <span class="chip">46 个</span>
+        </div>
+        <div class="col gap-1">
+          <div class="row" style="min-height:3.25rem;padding:.5rem">
+            <div class="ico-box" data-i="apps" style="width:2.25rem;height:2.25rem;border-radius:.75rem"></div>
+            <div class="row-main"><div class="row-name" style="font-size:.8125rem">酷我音乐</div><div class="row-meta">6.1.0 · 已安装</div></div>
+            <span class="chip green" style="height:1.5rem">最新</span>
+          </div>
+          <div class="row" style="min-height:3.25rem;padding:.5rem">
+            <div class="ico-box" data-i="apps" style="width:2.25rem;height:2.25rem;border-radius:.75rem"></div>
+            <div class="row-main"><div class="row-name" style="font-size:.8125rem">高德地图</div><div class="row-meta">7.8.0 · 可升级到 8.1.0</div></div>
+            <span class="chip amber" style="height:1.5rem">可升级</span>
+          </div>
+          <div class="row" style="min-height:3.25rem;padding:.5rem">
+            <div class="ico-box" data-i="apps" style="width:2.25rem;height:2.25rem;border-radius:.75rem"></div>
+            <div class="row-main"><div class="row-name" style="font-size:.8125rem">星瑞管家</div><div class="row-meta">1.0.0 · 已安装</div></div>
+            <span class="chip green" style="height:1.5rem">最新</span>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer id="smartbar"></footer>
+  <div class="watermark">星瑞管家 · UI 设计稿 v1.0 · 应用安装</div>
+</div>
+
+</body>
+</html>

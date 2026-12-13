@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>星瑞管家 · 无线传输</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/icons.js"></script>
+<script src="assets/chrome.js"></script>
+<style>
+  .qr-wrap{
+    position:relative;width:14.5rem;height:14.5rem;flex:0 0 auto;border-radius:1.5rem;
+    background:#fff;padding:.85rem;box-shadow:0 1.5rem 3rem rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.12);
+  }
+  #qr{width:100%;height:100%;display:grid;grid-template-columns:repeat(25,1fr);grid-template-rows:repeat(25,1fr);}
+  #qr i{display:block;}
+  #qr i.on{background:#0B1220;}
+  .qr-tag{
+    position:absolute;left:50%;bottom:-1.05rem;transform:translateX(-50%);
+    height:2rem;padding:0 1rem;border-radius:.75rem;display:flex;align-items:center;gap:.4rem;
+    background:linear-gradient(135deg,#4C9BFF,#7BE0FF);color:#04121F;font-size:.75rem;font-weight:600;
+    box-shadow:0 .5rem 1.25rem rgba(76,155,255,.45);white-space:nowrap;
+  }
+  .qr-tag svg{width:.875rem;height:.875rem;}
+  .hotspot-hero{
+    position:relative;border-radius:var(--r-lg);overflow:hidden;
+    background:
+      radial-gradient(26rem 18rem at 88% 10%, rgba(62,213,152,.18), transparent 70%),
+      linear-gradient(135deg, rgba(76,155,255,.16), rgba(123,224,255,.06) 45%, rgba(255,255,255,.03));
+    border:1px solid rgba(123,224,255,.22);
+    box-shadow:0 1.5rem 3.5rem rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08);
+    padding:1.5rem 1.75rem;display:flex;flex-direction:column;
+  }
+  .signal-ring{position:absolute;border-radius:50%;border:1px solid rgba(123,224,255,.20);}
+  .device-dot{width:.5rem;height:.5rem;border-radius:50%;background:#3ED598;box-shadow:0 0 0 .25rem rgba(62,213,152,.16);flex:0 0 auto;}
+</style>
+</head>
+<body data-page="hotspot" data-title="无线传输"
+      data-info-icon="wifi" data-info-tone="green"
+      data-info-label="热点网络" data-info-value="XingRui-5G · 2 台设备在线" data-info-pct="100">
+
+<div class="stage">
+  <div class="ambient"><div class="grid"></div></div>
+  <header id="topbar"></header>
+
+  <main class="content h">
+
+    <!-- 左：热点主卡 + 传输队列 -->
+    <div class="col gap-5 grow" style="min-height:0">
+
+      <section class="hotspot-hero" style="flex:0 0 auto">
+        <div class="signal-ring" style="width:22rem;height:22rem;right:-6rem;top:-7rem"></div>
+        <div class="signal-ring" style="width:30rem;height:30rem;right:-10rem;top:-11rem;opacity:.6"></div>
+
+        <div class="flex between center" style="flex:0 0 auto">
+          <div class="flex center gap-3">
+            <div class="ico-box lg" style="background:rgba(62,213,152,.16);border-color:rgba(62,213,152,.34);color:#7DE7BB" data-i="hotspot"></div>
+            <div class="col">
+              <div class="t-title">个人热点</div>
+              <div class="t-sm">已开启 · 2.4G / 5G 双频 · 已连接 2 台</div>
+            </div>
+          </div>
+          <div class="switch on"></div>
+        </div>
+
+        <div class="flex gap-6" style="margin-top:1.5rem">
+
+          <div class="col" style="flex:0 0 auto">
+            <div class="qr-wrap">
+              <div id="qr"></div>
+              <div class="qr-tag"><span data-i="qr"></span>手机扫码直连</div>
+            </div>
+          </div>
+
+          <div class="col grow" style="justify-content:center;padding-left:.5rem">
+            <div class="t-xs">热点名称（SSID）</div>
+            <div class="flex center gap-3 mt-2">
+              <span style="font-size:1.875rem;font-weight:600;letter-spacing:.02em">XingRui-5G</span>
+              <span class="btn icon" data-i="copy" style="width:2.125rem;height:2.125rem"></span>
+            </div>
+
+            <div class="t-xs mt-5">连接密码</div>
+            <div class="flex center gap-3 mt-2">
+              <span style="font-size:1.875rem;font-weight:600;letter-spacing:.12em" class="num">xr-2026-88</span>
+              <span class="btn icon" data-i="eye" style="width:2.125rem;height:2.125rem"></span>
+            </div>
+
+            <div class="t-xs mt-5">浏览器访问地址</div>
+            <div class="flex center gap-3 mt-2">
+              <span class="chip accent" style="height:2.25rem;font-size:.9375rem">
+                <span data-i="link" style="width:1rem;height:1rem;display:inline-flex"></span>
+                http://192.168.43.1:8080
+              </span>
+            </div>
+          </div>
+
+          <div class="col" style="flex:0 0 auto;width:15.5rem;justify-content:center">
+            <div class="card plain tight" style="box-shadow:none;background:rgba(255,255,255,.05)">
+              <div class="t-xs">传输设置</div>
+              <div class="flex between center mt-3">
+                <span class="t-sm" style="color:var(--text-1)">全速传输</span>
+                <div class="switch on" style="transform:scale(.78)"></div>
+              </div>
+              <div class="divider" style="margin:.625rem 0"></div>
+              <div class="flex between center">
+                <span class="t-xs">空闲自动关闭</span>
+                <span class="t-xs num">10 分钟</span>
+              </div>
+              <div class="flex between center mt-2">
+                <span class="t-xs">单文件上限</span>
+                <span class="t-xs num">4 GB</span>
+              </div>
+              <div class="flex between center mt-2">
+                <span class="t-xs">加密方式</span>
+                <span class="t-xs num">WPA2</span>
+              </div>
+            </div>
+            <div class="t-xs mt-3" style="line-height:1.6">手机连接热点后扫码<br>或输入地址即可互传</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 传输队列 -->
+      <section class="card grow" style="padding:1.25rem 1.5rem">
+        <div class="card-head tight">
+          <div class="card-title"><span data-i="transfer"></span>传输队列
+            <span class="chip green"><span class="dot"></span>2 个进行中</span>
+          </div>
+          <div class="flex gap-2">
+            <span class="chip accent">全部</span>
+            <span class="chip">上传</span>
+            <span class="chip">下载</span>
+            <span class="btn icon" data-i="pause"></span>
+          </div>
+        </div>
+
+        <div class="card-body" style="overflow:hidden">
+
+          <div class="row">
+            <div class="ico-box blue" data-i="upload"></div>
+            <div class="row-main">
+              <div class="row-name">行车记录仪_20261118_1412.mp4</div>
+              <div class="row-meta">上传到 192.168.43.137 · 1.24 GB / 1.58 GB</div>
+              <div class="bar thin mt-2" style="width:100%"><i style="width:78%"></i></div>
+            </div>
+            <div class="row-tail" style="flex-direction:column;align-items:flex-end;gap:.2rem">
+              <span class="t-sm num" style="color:#8CC2FF">46.2 MB/s</span>
+              <span class="t-xs num">78%</span>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="ico-box green" data-i="download"></div>
+            <div class="row-main">
+              <div class="row-name">2026-11 保养记录.pdf</div>
+              <div class="row-meta">从 HUAWEI Mate 60 下载 · 2.4 MB / 2.4 MB</div>
+              <div class="bar thin mt-2" style="width:100%"><i class="green" style="width:96%"></i></div>
+            </div>
+            <div class="row-tail" style="flex-direction:column;align-items:flex-end;gap:.2rem">
+              <span class="t-sm num" style="color:#7DE7BB">38.6 MB/s</span>
+              <span class="t-xs num">96%</span>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="flex between center mb-2">
+            <span class="t-xs">已完成</span>
+            <span class="t-xs">本次会话累计 3.62 GB · 平均 41 MB/s</span>
+          </div>
+
+          <div class="row" style="min-height:3.25rem;padding:.625rem .75rem">
+            <div class="ico-box" data-i="check" style="width:2.5rem;height:2.5rem;border-radius:.75rem"></div>
+            <div class="row-main"><div class="row-name" style="font-size:.875rem">车载应用/高德地图车机版_v8.1.0.apk</div><div class="row-meta">下载完成 · 126.4 MB · 14:18</div></div>
+            <span class="chip green" style="height:1.5rem">完成</span>
+          </div>
+
+          <div class="row" style="min-height:3.25rem;padding:.625rem .75rem">
+            <div class="ico-box" data-i="check" style="width:2.5rem;height:2.5rem;border-radius:.75rem"></div>
+            <div class="row-main"><div class="row-name" style="font-size:.875rem">行车记录仪_20261117_1830.mp4</div><div class="row-meta">上传完成 · 968 MB · 13:40</div></div>
+            <span class="chip green" style="height:1.5rem">完成</span>
+          </div>
+
+        </div>
+      </section>
+    </div>
+
+    <!-- 右：设备 -->
+    <aside class="col gap-4" style="width:22.5rem;flex:0 0 auto">
+      <section class="card tight" style="flex:1 1 auto">
+        <div class="card-head tight">
+          <div class="card-title" style="font-size:.9375rem"><span data-i="users"></span>已连接设备</div>
+          <span class="chip green"><span class="dot"></span>2 台</span>
+        </div>
+
+        <div class="col gap-2">
+          <div class="row" style="background:rgba(255,255,255,.04);border-radius:1rem">
+            <div class="ico-box blue" data-i="phone"></div>
+            <div class="row-main">
+              <div class="row-name">iPhone 15 Pro</div>
+              <div class="row-meta">192.168.43.137 · 5 GHz</div>
+            </div>
+            <div class="device-dot"></div>
+          </div>
+
+          <div class="row" style="background:rgba(255,255,255,.04);border-radius:1rem">
+            <div class="ico-box green" data-i="phone"></div>
+            <div class="row-main">
+              <div class="row-name">HUAWEI Mate 60</div>
+              <div class="row-meta">192.168.43.142 · 2.4 GHz</div>
+            </div>
+            <div class="device-dot"></div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="col gap-3">
+          <div class="flex between"><span class="t-xs">热点频段</span><span class="t-xs" style="color:var(--text-1)">2.4 GHz + 5 GHz</span></div>
+          <div class="flex between"><span class="t-xs">最大连接数</span><span class="t-xs" style="color:var(--text-1)">8 台</span></div>
+          <div class="flex between"><span class="t-xs">本次流量</span><span class="t-xs num" style="color:var(--text-1)">3.62 GB</span></div>
+          <div class="flex between"><span class="t-xs">平均速率</span><span class="t-xs num" style="color:var(--text-1)">41 MB/s</span></div>
+        </div>
+
+        <div class="grow"></div>
+
+        <div class="flex gap-2" style="margin-top:.75rem">
+          <div class="btn" style="flex:1" data-i="edit"><span style="margin-left:.35rem">修改密码</span></div>
+          <div class="btn" data-i="power" style="color:#FFA3A3;border-color:rgba(255,107,107,.32)"></div>
+        </div>
+      </section>
+
+      <section class="card tight" style="flex:0 0 auto">
+        <div class="card-head tight">
+          <div class="card-title" style="font-size:.9375rem"><span data-i="info"></span>连接说明</div>
+        </div>
+        <div class="col gap-3">
+          <div class="flex gap-3 center">
+            <div class="chip" style="height:1.5rem;padding:0 .5rem">1</div>
+            <div class="t-xs" style="line-height:1.6">手机打开 Wi-Fi，连接 <b style="color:var(--text-1)">XingRui-5G</b></div>
+          </div>
+          <div class="flex gap-3 center">
+            <div class="chip" style="height:1.5rem;padding:0 .5rem">2</div>
+            <div class="t-xs" style="line-height:1.6">输入密码 <b style="color:var(--text-1)">xr-2026-88</b></div>
+          </div>
+          <div class="flex gap-3 center">
+            <div class="chip" style="height:1.5rem;padding:0 .5rem">3</div>
+            <div class="t-xs" style="line-height:1.6">浏览器打开 <b style="color:var(--text-1)">192.168.43.1:8080</b></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer id="smartbar"></footer>
+  <div class="watermark">星瑞管家 · UI 设计稿 v1.0 · 无线传输</div>
+</div>
+
+<script>
+  // 生成示意二维码（视觉稿占位，非真实编码）
+  (function () {
+    var N = 25, qr = document.getElementById('qr');
+    var seed = 20261118;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    var mods = [];
+    for (var y = 0; y < N; y++) { mods[y] = []; for (var x = 0; x < N; x++) mods[y][x] = rnd() > 0.52; }
+    function finder(ox, oy) {
+      for (var y = 0; y < 7; y++) for (var x = 0; x < 7; x++) {
+        var edge = (x === 0 || y === 0 || x === 6 || y === 6);
+        var core = (x >= 2 && x <= 4 && y >= 2 && y <= 4);
+        mods[oy + y][ox + x] = edge || core;
+      }
+      for (var yy = -1; yy <= 7; yy++) for (var xx = -1; xx <= 7; xx++) {
+        var ty = oy + yy, tx = ox + xx;
+        if (ty < 0 || tx < 0 || ty >= N || tx >= N) continue;
+        if (xx === -1 || yy === -1 || xx === 7 || yy === 7) mods[ty][tx] = false;
+      }
+    }
+    finder(0, 0); finder(N - 7, 0); finder(0, N - 7);
+    var html = '';
+    for (var y2 = 0; y2 < N; y2++) for (var x2 = 0; x2 < N; x2++) html += '<i class="' + (mods[y2][x2] ? 'on' : '') + '"></i>';
+    qr.innerHTML = html;
+  })();
+</script>
+</body>
+</html>
