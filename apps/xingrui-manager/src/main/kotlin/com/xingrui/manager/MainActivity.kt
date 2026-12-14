@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
     private val pageRequests = MutableSharedFlow<String>(extraBufferCapacity = 1)
     private var permissionVersion by mutableIntStateOf(0)
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissionVersion++ }
+    private val singlePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { permissionVersion++ }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -78,6 +79,7 @@ class MainActivity : ComponentActivity() {
                     LocalStoragePermissionsVersion provides permissionVersion,
                     LocalThemeMode provides mode,
                     LocalSelectThemeMode provides appearance::select,
+                    LocalRequestRuntimePermission provides { singlePermission.launch(it) },
                 ) { ManagerApp(initial, pageRequests) }
             }
         }

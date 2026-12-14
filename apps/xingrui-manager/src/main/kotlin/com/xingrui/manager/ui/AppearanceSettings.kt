@@ -59,11 +59,12 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
 
 val LocalThemeMode = compositionLocalOf { ThemeMode.SYSTEM }
 val LocalSelectThemeMode = compositionLocalOf<(ThemeMode) -> Unit> { {} }
+val LocalRequestRuntimePermission = compositionLocalOf<(String) -> Unit> { {} }
 
 @Composable
 fun AppearanceButton(modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
-    ActionButton("外观 · ${LocalThemeMode.current.label}", { open = true }, modifier.testTag("appearance-button"))
+    ActionButton("主题 · ${LocalThemeMode.current.label}", { open = true }, modifier.testTag("appearance-button"))
     if (open) AppearanceDialog { open = false }
 }
 
@@ -73,7 +74,7 @@ private fun AppearanceDialog(onDismiss: () -> Unit) {
     val select = LocalSelectThemeMode.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("外观") },
+        title = { Text("主题") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("选择显示主题，立即应用并自动保存。", color = Alive.Muted)

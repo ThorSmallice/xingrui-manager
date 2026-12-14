@@ -25,6 +25,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xingrui.manager.*
+import com.xingrui.manager.DiagnosticTerminal
+import com.xingrui.manager.LocalDebugBridge
 import com.xingrui.manager.R
 import com.xingrui.manager.BuildConfig
 import kotlinx.coroutines.*
@@ -44,6 +46,7 @@ internal data class SystemState(
     val targets: List<File> = emptyList(), val selected: Int = 0, val full: Boolean = true,
     val collecting: Boolean = false, val progress: Float = 0f, val status: String = "尚未采集", val zip: File? = null,
     val message: String = "", val check: String? = null,
+    val terminalOutput: String = "", val bridge: LocalDebugBridge.Session? = null,
     val wheelGuide: WheelGuideState? = null,
 )
 
@@ -67,6 +70,11 @@ class SystemViewModel(app: Application) : AndroidViewModel(app) {
     private var foreground = false
     private var wheelSession: WheelCaptureSession? = null
     private var wheelResult: CompletableDeferred<String>? = null
+    private val debugBridge = LocalDebugBridge {
+        val snapshot = AdbControl.snapshot(getApplication())
+        JSONObject().put("setting", snapshot.setting).put("effective", snapshot.effective)
+            .put("adbdRunning", snapshot.adbdRunning).put("usbConfig", snapshot.usbConfig)
+    }
     init { refresh() }
     fun refresh() = viewModelScope.launch {
         val app = getApplication<Application>()
@@ -181,7 +189,16 @@ class SystemViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(check = report, message = "自检完成") }
     }
     fun dismissCheck() { _state.update { it.copy(check = null) } }
+    fun runTerminal(command: String) = viewModelScope.launch {
+        _state.update { it.copy(terminalOutput = "执行：$command\n…") }
+        val output = withContext(Dispatchers.IO) { runCatching { DiagnosticTerminal.run(command) }.fold({ it }, { "错误：${it.message}" }) }
+        _state.update { it.copy(terminalOutput = "执行：$command\n$output") }
+    }
+    fun startBridge() { runCatching { debugBridge.start() }.onSuccess { session -> _state.update { it.copy(bridge = session) } }
+        .onFailure { _state.update { it.copy(message = "调试通道启动失败：${it.message}") } } }
+    fun stopBridge() { debugBridge.stop(); _state.update { it.copy(bridge = null) } }
     fun message(text: String) { _state.update { it.copy(message = text) } }
+    override fun onCleared() { debugBridge.stop(); super.onCleared() }
 }
 
 @Composable
@@ -197,6 +214,10 @@ fun SystemScreen(onApps: () -> Unit, vm: SystemViewModel = viewModel()) {
     var checkingUpdate by remember { mutableStateOf(false) }
     var updateBusy by remember { mutableStateOf(false) }
     var updateMessage by remember { mutableStateOf("") }
+    var terminalOpen by remember { mutableStateOf(false) }
+    var terminalCommand by remember { mutableStateOf("getprop") }
+    var terminalAdbTarget by remember { mutableStateOf<Boolean?>(null) }
+    val requestRuntimePermission = LocalRequestRuntimePermission.current
     LifecycleStartEffect(vm) {
         vm.setForeground(true)
         vm.refresh()
@@ -260,7 +281,9 @@ fun SystemScreen(onApps: () -> Unit, vm: SystemViewModel = viewModel()) {
             }
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            SystemCard("ADB 调试", Modifier.weight(1f), body = {
+            SystemCard("ADB 调试", Modifier.weight(1f), headerAction = {
+                TextButton(onClick = { terminalOpen = true }) { Text("终端") }
+            }, body = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("USB 调试 · ${if (state.adbBusy) "切换中…" else if (state.adbEffective) "已开启" else "已关闭"}")
                     Switch(state.adbEffective, { adbTarget = it }, enabled = state.canWriteAdb && !state.adbBusy)
@@ -310,8 +333,54 @@ fun SystemScreen(onApps: () -> Unit, vm: SystemViewModel = viewModel()) {
             onSkip = vm::skipWheel, onFinish = vm::finishWheelGuide)
     }
     state.check?.let { report -> AlertDialog(onDismissRequest = vm::dismissCheck, title = { Text("只读权限自检") }, text = {
-        Text(report, Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall)
+        Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            permissionRows(context, requestRuntimePermission)
+            HorizontalDivider(color = Alive.Stroke)
+            Text("诊断详情", style = MaterialTheme.typography.titleSmall)
+            Text(report, style = MaterialTheme.typography.bodySmall)
+        }
     }, confirmButton = { TextButton(onClick = vm::dismissCheck) { Text("关闭") } }) }
+    if (terminalOpen) AlertDialog(
+        onDismissRequest = { terminalOpen = false },
+        title = { Text("只读诊断终端") },
+        text = {
+            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("只运行只读白名单命令；普通应用不能提权执行任意 shell。开启/关闭 ADB 请使用系统页的 USB 调试开关。", style = MaterialTheme.typography.bodySmall, color = Alive.Muted)
+                OutlinedTextField(terminalCommand, { terminalCommand = it }, Modifier.fillMaxWidth(), label = { Text("命令") }, singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("getprop", "dumpsys audio", "dumpsys input").forEach { command ->
+                        TextButton(onClick = { terminalCommand = command }) { Text(command) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ActionButton("执行命令", {
+                        val adbCommand = Regex("^settings\\s+put\\s+global\\s+adb_enabled\\s+([01])$").matchEntire(terminalCommand.trim())
+                        if (adbCommand != null) terminalAdbTarget = adbCommand.groupValues[1] == "1"
+                        else vm.runTerminal(terminalCommand)
+                    }, Modifier.weight(1f), primary = true)
+                    ActionButton(if (state.bridge == null) "开启局域网调试" else "关闭调试", {
+                        if (state.bridge == null) vm.startBridge() else vm.stopBridge()
+                    })
+                }
+                state.bridge?.let { bridge ->
+                    Text("服务已开启：http://${bridge.address}:${bridge.port}\n访问令牌（仅本次有效）：${bridge.token}\nGET /status 查看设备与 ADB 状态；POST /command 执行上述只读白名单命令。仅在可信 Wi-Fi 下开启，关闭页面后请手动关闭。", style = MaterialTheme.typography.bodySmall)
+                    ActionButton("复制访问令牌", {
+                        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("debug token", bridge.token))
+                        vm.message("访问令牌已复制")
+                    }, Modifier.fillMaxWidth())
+                }
+                if (state.terminalOutput.isNotBlank()) Text(state.terminalOutput, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = { terminalOpen = false }) { Text("关闭") } },
+    )
+    terminalAdbTarget?.let { target -> ConfirmDialog("执行 ADB 设置命令",
+        "将通过 Android 系统设置接口修改 adb_enabled=${if (target) 1 else 0}，随后检查 adbd 实际状态。该操作需要 WRITE_SECURE_SETTINGS；厂商策略可能忽略设置。",
+        { terminalAdbTarget = null }) {
+        terminalAdbTarget = null
+        if (state.canWriteAdb && !state.adbBusy) vm.setAdb(target)
+        else vm.message("缺少 WRITE_SECURE_SETTINGS；请用电脑 ADB 授权或在开发者选项中调整")
+    } }
     if (updateDialog) AlertDialog(
         onDismissRequest = { if (!updateBusy) updateDialog = false },
         title = { Text("发现 GitHub 新版本") },
@@ -510,11 +579,67 @@ private suspend fun downloadGithubReleaseApk(context: Context, link: String): Fi
 }
 
 @Composable
-private fun SystemCard(title: String, modifier: Modifier, body: @Composable ColumnScope.() -> Unit, actions: @Composable () -> Unit) {
-    GlassCard(modifier.fillMaxHeight(), title) {
+private fun SystemCard(title: String, modifier: Modifier, headerAction: (@Composable () -> Unit)? = null,
+                       body: @Composable ColumnScope.() -> Unit, actions: @Composable () -> Unit) {
+    GlassCard(modifier.fillMaxHeight(), if (headerAction == null) title else null) {
+        if (headerAction != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                headerAction()
+            }
+        }
         HorizontalDivider(color = Alive.Stroke)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp), content = body)
         Box(Modifier.padding(bottom = 10.dp)) { actions() }
+    }
+}
+
+@Composable
+private fun permissionRows(context: Context, requestRuntime: (String) -> Unit) {
+    val permissions = listOf(
+        (if (Build.VERSION.SDK_INT >= 33 && context.applicationInfo.targetSdkVersion >= 33) "android.permission.READ_MEDIA_IMAGES" else "android.permission.READ_EXTERNAL_STORAGE") to "读取图片 / 文件",
+        (if (Build.VERSION.SDK_INT >= 33 && context.applicationInfo.targetSdkVersion >= 33) "android.permission.READ_MEDIA_VIDEO" else "android.permission.WRITE_EXTERNAL_STORAGE") to "读取视频 / 文件",
+        "android.permission.MANAGE_EXTERNAL_STORAGE" to "管理所有文件",
+        "android.permission.REQUEST_INSTALL_PACKAGES" to "允许安装更新",
+        "android.permission.WRITE_SECURE_SETTINGS" to "安全设置（ADB 开关）",
+        "android.permission.INSTALL_PACKAGES" to "静默安装应用",
+        "android.permission.DUMP" to "系统诊断",
+        "android.permission.READ_LOGS" to "读取系统日志",
+        "android.permission.CAR_SPEED" to "车速数据",
+        "android.permission.CAR_MILEAGE" to "里程数据",
+        "android.permission.CAR_ENERGY" to "能耗数据",
+        "android.permission.CAR_TIRES" to "胎压数据",
+    )
+    permissions.forEach { (permission, label) ->
+        val granted = (permission == "android.permission.MANAGE_EXTERNAL_STORAGE" && Build.VERSION.SDK_INT < 30) || Collector.granted(context, permission)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.bodyMedium)
+                Text(if (granted) "已授权" else "未授权", style = MaterialTheme.typography.bodySmall, color = if (granted) Alive.Blue else Alive.Amber)
+            }
+            if (granted) Text("已完成", style = MaterialTheme.typography.labelMedium, color = Alive.Muted)
+            else TextButton(onClick = {
+                val runtime = permission in setOf("android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE",
+                    "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO", "android.permission.POST_NOTIFICATIONS")
+                when {
+                    runtime -> requestRuntime(permission)
+                    permission == "android.permission.MANAGE_EXTERNAL_STORAGE" && Build.VERSION.SDK_INT >= 30 -> runCatching {
+                        context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")))
+                    }
+                    permission == "android.permission.PACKAGE_USAGE_STATS" -> runCatching {
+                        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    }
+                    permission == "android.permission.REQUEST_INSTALL_PACKAGES" && Build.VERSION.SDK_INT >= 26 -> runCatching {
+                        context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+                    }
+                    else -> {
+                        val command = "adb shell pm grant ${context.packageName} $permission"
+                        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("permission", command))
+                        android.widget.Toast.makeText(context, "已复制授权命令；签名级/车厂权限通常必须由系统签名或车厂策略授予", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            }) { Text("获取授权") }
+        }
     }
 }
 

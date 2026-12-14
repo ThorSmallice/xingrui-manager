@@ -13,8 +13,8 @@ android {
         // Retain the verified head-unit storage behavior during this UI migration.
         // Raising targetSdk requires a separate scoped-storage/foreground-service migration.
         targetSdk = 29
-        versionCode = 38
-        versionName = "1.0.38-beta"
+        versionCode = 39
+        versionName = "1.0.39-beta"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }
