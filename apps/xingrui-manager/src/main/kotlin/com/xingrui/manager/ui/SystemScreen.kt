@@ -217,6 +217,7 @@ fun SystemScreen(onApps: () -> Unit, vm: SystemViewModel = viewModel()) {
     var terminalOpen by remember { mutableStateOf(false) }
     var terminalCommand by remember { mutableStateOf("getprop") }
     var terminalAdbTarget by remember { mutableStateOf<Boolean?>(null) }
+    val permissionGrantRevision = LocalStoragePermissionsVersion.current
     val requestRuntimePermission = LocalRequestRuntimePermission.current
     LifecycleStartEffect(vm) {
         vm.setForeground(true)
@@ -334,7 +335,7 @@ fun SystemScreen(onApps: () -> Unit, vm: SystemViewModel = viewModel()) {
     }
     state.check?.let { report -> AlertDialog(onDismissRequest = vm::dismissCheck, title = { Text("只读权限自检") }, text = {
         Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            permissionRows(context, requestRuntimePermission)
+            key(permissionGrantRevision) { permissionRows(context, requestRuntimePermission) }
             HorizontalDivider(color = Alive.Stroke)
             Text("诊断详情", style = MaterialTheme.typography.titleSmall)
             Text(report, style = MaterialTheme.typography.bodySmall)
