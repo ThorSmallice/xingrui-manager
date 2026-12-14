@@ -7,7 +7,11 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - name: Configure SHA-256 Git object format
+        run: git config --file "$RUNNER_TEMP/gitconfig" init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
+        env:
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/gitconfig
         with:
           ref: ${{ github.ref_name }}
       - uses: actions/setup-java@v4
