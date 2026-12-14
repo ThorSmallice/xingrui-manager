@@ -87,7 +87,13 @@ def main():
             result = subprocess.run([str(java),'-jar',str(signer),'verify','--verbose','--print-certs',str(apk)],
                 cwd=ROOT,env=env,check=True,capture_output=True,text=True,encoding='utf-8',errors='replace')
             print(result.stdout)
-            certs[apk.name] = re.search(r'Signer #1 certificate SHA-256 digest: (\w+)',result.stdout).group(1)
+            match = re.search(
+                r'(?:Signer #1|V\d+(?:\.\d+)? Signer): certificate SHA-256 digest: ([0-9a-fA-F]+)',
+                result.stdout,
+            )
+            if not match:
+                raise SystemExit(f'Could not read signer certificate SHA-256 digest for {apk.name}.')
+            certs[apk.name] = match.group(1).lower()
         source = MODULE/'build/generated/corresponding-source/res/raw/source.zip'
         if not source.is_file(): raise SystemExit('Corresponding-source archive missing.')
         files = list(artifacts)
