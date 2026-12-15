@@ -13,8 +13,8 @@ android {
         // Retain the verified head-unit storage behavior during this UI migration.
         // Raising targetSdk requires a separate scoped-storage/foreground-service migration.
         targetSdk = 29
-        versionCode = 39
-        versionName = "1.0.39-beta"
+        versionCode = 41
+        versionName = "1.0.41-beta"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }
@@ -48,7 +48,7 @@ val correspondingSource by tasks.registering(Zip::class) {
         include("LICENSE", "NOTICE", "README.md", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat")
         include("gradle/wrapper/**", "apps/xingrui-manager/build.gradle.kts", "apps/xingrui-manager/proguard-rules.pro", "apps/xingrui-manager/src/**", "tools/**", "skills/**", "docs/**", "licenses/**", ".github/**", ".gitignore")
         exclude("**/build/**", "**/.tmp/**", "**/__pycache__/**", "**/*.jks", "**/*.keystore", "**/*.pk8", "**/*.pem", "**/source.zip")
-        exclude("docs/会话上下文*", "docs/车机操作记录.md", "docs/车机信息.md", "tools/patch_*.py", "tools/build_demo.py")
+        exclude("docs/会话上下文*", "docs/车机操作记录.md", "docs/车机信息.md", "docs/车机开发上下文.local.md", "tools/patch_*.py", "tools/build_demo.py")
     }
 }
 android.sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/corresponding-source/res"))

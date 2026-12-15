@@ -47,13 +47,13 @@ internal data class SystemState(
     val collecting: Boolean = false, val progress: Float = 0f, val status: String = "尚未采集", val zip: File? = null,
     val message: String = "", val check: String? = null,
     val terminalOutput: String = "", val bridge: LocalDebugBridge.Session? = null,
-    val wheelGuide: WheelGuideState? = null,
+    val wheelGuide: WheelGuideState? = null, val dvrGuide: Boolean = false, val dvrLaunchMessage: String = "",
 )
 
 internal object AdbPermissionGuidance {
     fun forDevice(manufacturer: String, brand: String, model: String, granted: Boolean, platformSigned: Boolean): String {
         if (granted && platformSigned) return "此 APK 与设备平台签名匹配，WRITE_SECURE_SETTINGS 已由系统授权。"
-        if (granted) return "WRITE_SECURE_SETTINGS 已通过 ADB 授权；此设备的 ADB 开关可写入系统设置。"
+        if (granted) return "WRITE_SECURE_SETTINGS 已授予，可请求修改系统设置；授权来源与 USB 连通性需分别核实。"
         val maker = "$manufacturer $brand".lowercase(java.util.Locale.ROOT)
         val device = model.ifBlank { "当前设备" }
         return if (maker.contains("xiaomi") || maker.contains("redmi") || maker.contains("poco")) {
@@ -70,6 +70,7 @@ class SystemViewModel(app: Application) : AndroidViewModel(app) {
     private var foreground = false
     private var wheelSession: WheelCaptureSession? = null
     private var wheelResult: CompletableDeferred<String>? = null
+    private var dvrResult: CompletableDeferred<String>? = null
     private val debugBridge = LocalDebugBridge {
         val snapshot = AdbControl.snapshot(getApplication())
         JSONObject().put("setting", snapshot.setting).put("effective", snapshot.effective)
@@ -120,7 +121,7 @@ class SystemViewModel(app: Application) : AndroidViewModel(app) {
                         _state.update { it.copy(progress = (index + 1f) / total.coerceAtLeast(1), status = "[${index + 1}/$total] $label\n$detail") }
                     }
                     override fun onDone(ok: Boolean, dir: File?, zip: File?, message: String) { }
-                }, wheelGuide = { awaitWheelGuide() })
+                }, wheelGuide = { awaitWheelGuide() }, dvrGuide = { awaitDvrGuide() })
             _state.update { it.copy(status = result.message + "\n" + (result.zip?.path ?: result.dir?.path.orEmpty()), zip = result.zip,
                 progress = if (result.ok) 1f else 0f) }
         } catch (cancelled: CancellationException) { throw cancelled }
@@ -148,6 +149,32 @@ class SystemViewModel(app: Application) : AndroidViewModel(app) {
             pending.cancel()
         }
     }
+    private suspend fun awaitDvrGuide(): String {
+        if (!foreground) return "采集到达时应用不在前台，未显示播放引导"
+        val pending = CompletableDeferred<String>()
+        dvrResult = pending
+        _state.update { it.copy(dvrGuide = true, dvrLaunchMessage = "") }
+        return try { pending.await() }
+        finally {
+            if (dvrResult === pending) dvrResult = null
+            _state.update { it.copy(dvrGuide = false, dvrLaunchMessage = "") }
+            pending.cancel()
+        }
+    }
+    internal fun openDvrRecorder() {
+        val app = getApplication<Application>()
+        val launch = app.packageManager.getLaunchIntentForPackage("com.longhorn.dvr")
+        if (launch == null) {
+            _state.update { it.copy(dvrLaunchMessage = "未找到“行车记录仪”应用，请在车机上手动打开后返回。") }
+            return
+        }
+        runCatching { app.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { _state.update { it.copy(dvrLaunchMessage = "无法启动记录仪应用：${it.message}") } }
+    }
+    internal fun finishDvrGuide(viewed: Boolean) {
+        val note = if (viewed) "用户确认已打开行车记录仪并播放了一段已录制视频" else "用户跳过了打开记录仪和播放视频步骤"
+        dvrResult?.complete(note)
+    }
     internal fun wheelGuideReady() {
         wheelSession?.start(SystemClock.uptimeMillis())
         publishWheelGuide()
@@ -161,6 +188,7 @@ class SystemViewModel(app: Application) : AndroidViewModel(app) {
         wheelSession?.accept(sample, SystemClock.uptimeMillis())
         publishWheelGuide()
     }
+    internal fun wheelVehicleChannel(status: String) { wheelSession?.vehicleChannel(status); publishWheelGuide() }
     internal fun retryWheel() { wheelSession?.retry(SystemClock.uptimeMillis()); publishWheelGuide() }
     internal fun confirmWheel() { wheelSession?.confirm(SystemClock.uptimeMillis()); publishWheelGuide() }
     internal fun skipWheel() { wheelSession?.skip(SystemClock.uptimeMillis()); publishWheelGuide() }
@@ -183,8 +211,11 @@ class SystemViewModel(app: Application) : AndroidViewModel(app) {
         val report = withContext(Dispatchers.IO) {
             val app = getApplication<Application>()
             val permissions = listOf("android.permission.WRITE_SECURE_SETTINGS", "android.permission.INSTALL_PACKAGES", "android.permission.DUMP", "android.permission.READ_LOGS",
-                "android.car.permission.CAR_SPEED", "android.car.permission.CAR_MILEAGE", "android.car.permission.CAR_ENERGY", "android.car.permission.CAR_TIRES")
-            "UID ${android.os.Process.myUid()}\n" + permissions.joinToString("\n") { "$it：${if (Collector.granted(app, it)) "已授予" else "未授予"}" } + "\n\n" + CarData.probe(app)
+                "android.car.permission.CAR_SPEED", "android.car.permission.CAR_MILEAGE", "android.car.permission.CAR_ENERGY",
+                "android.car.permission.CAR_TIRES", "android.car.permission.CAR_INFO", "android.car.permission.CAR_VENDOR_EXTENSION")
+            "UID ${android.os.Process.myUid()}\n" + permissions.joinToString("\n") { permission ->
+                "$permission：${if (Collector.granted(app, permission)) "已授予" else "未授予"}"
+            } + "\n\n" + CarData.probe(app)
         }
         _state.update { it.copy(check = report, message = "自检完成") }
     }
@@ -286,8 +317,8 @@ fun SystemScreen(onApps: () -> Unit, vm: SystemViewModel = viewModel()) {
                 TextButton(onClick = { terminalOpen = true }) { Text("终端") }
             }, body = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text("USB 调试 · ${if (state.adbBusy) "切换中…" else if (state.adbEffective) "已开启" else "已关闭"}")
-                    Switch(state.adbEffective, { adbTarget = it }, enabled = state.canWriteAdb && !state.adbBusy)
+                    Text("ADB 请求 · ${if (state.adbBusy) "切换中…" else if (state.adbSetting) "开启" else "关闭"} · 系统功能${if (state.adbEffective) "就绪" else "未确认就绪"}")
+                    Switch(state.adbSetting, { adbTarget = it }, enabled = state.canWriteAdb && !state.adbBusy)
                 }
                 StatusNote(AdbPermissionGuidance.forDevice(Build.MANUFACTURER, Build.BRAND, Build.MODEL,
                     state.canWriteAdb, state.adbPlatformSigned), !state.canWriteAdb)
@@ -305,7 +336,7 @@ fun SystemScreen(onApps: () -> Unit, vm: SystemViewModel = viewModel()) {
                 }
             }
             SystemCard("数据采集 · 只读", Modifier.weight(1f), body = {
-                StatusNote(if (state.full) "只读导出系统、音频路由、媒体按键、显示/编解码器和 PiP 能力" else "只读导出系统属性、应用清单、硬件/存储、显示输入与网络")
+                StatusNote(if (state.full) "只读导出系统、音频路由、媒体按键和显示能力；途中会引导播放一段行车记录仪录像" else "只读导出系统属性、应用清单、硬件/存储、显示输入与网络")
                 ActionButton("位置：${state.targets.getOrNull(state.selected)?.path ?: "未选择"}", vm::cycleTarget, Modifier.fillMaxWidth(), enabled = !state.collecting)
                 ActionButton(if (state.full) "完整：音频 / 按键 / 窗口" else "快速：属性 / 应用清单", vm::profile, Modifier.fillMaxWidth(), enabled = !state.collecting)
                 LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth(), color = Alive.Blue)
@@ -327,12 +358,31 @@ fun SystemScreen(onApps: () -> Unit, vm: SystemViewModel = viewModel()) {
     }
     adbTarget?.let { target -> ConfirmDialog("${if (target) "开启" else "关闭"} USB 调试",
         if (target) "写入系统设置 adb_enabled=1，并校验 adbd 与 USB 功能是否随之开启。部分车机由厂商策略控制，可能拒绝或忽略该设置。" else "写入 adb_enabled=0 并校验 adbd 是否停止。车机厂商模式可能持续保持 ADB 开启；连接会立即断开。", { adbTarget = null }) { vm.setAdb(target) } }
-    if (collectConfirm) ConfirmDialog("导出只读诊断", "只读采集并保存到：\n${state.targets.getOrNull(state.selected)?.path}\n${if (state.full) "完整档另含音频路由/焦点/流类型、静态按键映射、编解码器、屏幕刷新和 PiP 能力；方向盘步骤会引导上一曲、下一曲、播放/暂停、音量加减，并在引导后读取 Flyme/Geely 输入服务、车辆方向盘属性和相关筛选日志。若要诊断微信通话下行无声，请在开始完整采集前接通微信语音通话，并在通话保持时完成方向盘音量步骤。请驻车操作；系统仍可能切歌、播放或调节音量。" else "快速档采集系统、应用、硬件/存储、显示输入与网络，不监听或保存按键事件。"}\n不录音录像。导出可能含设备标识、音量、活动应用状态及系统日志中的敏感信息；分享前请检查。", { collectConfirm = false }) { vm.collect() }
+    if (collectConfirm) ConfirmDialog("导出只读诊断", "只读采集并保存到：\n${state.targets.getOrNull(state.selected)?.path}\n${if (state.full) "完整档另含音频路由/焦点/流类型、静态按键映射、编解码器、屏幕刷新和 PiP 能力；中途会提示打开原厂行车记录仪、播放一段已录制视频并返回，以便记录播放后的连接状态与日志。方向盘步骤会引导上一曲、下一曲、播放/暂停、音量加减，并读取 Flyme/Geely 输入服务及相关日志。请驻车操作；系统仍可能切歌、播放或调节音量。" else "快速档采集系统、应用、硬件/存储、显示输入与网络，不监听或保存按键事件。"}\n不录音录像、不读取录像文件。导出可能包含设备和网络地址、活动应用状态及系统日志中的敏感信息；分享前请检查。", { collectConfirm = false }) { vm.collect() }
     state.wheelGuide?.let { guide ->
         WheelCaptureDialog(guide, onReady = vm::wheelGuideReady, onTick = vm::wheelGuideTick,
-            onSample = vm::wheelSample, onConfirm = vm::confirmWheel, onRetry = vm::retryWheel,
+            onSample = vm::wheelSample, onVehicleChannel = vm::wheelVehicleChannel,
+            onConfirm = vm::confirmWheel, onRetry = vm::retryWheel,
             onSkip = vm::skipWheel, onFinish = vm::finishWheelGuide)
     }
+    if (state.dvrGuide) AlertDialog(
+        onDismissRequest = { },
+        title = { Text("查看一段行车记录仪录像") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("请先确认车辆已停稳。打开原厂“行车记录仪”，按应用提示连接记录仪 Wi-Fi，再任意播放一条已录制视频；看到视频开始播放后，返回星瑞管家并继续采集。")
+                Text("采集只记录连接状态、系统日志和候选存储目录名称，不读取录像文件。")
+                if (state.dvrLaunchMessage.isNotBlank()) Text(state.dvrLaunchMessage, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { vm.openDvrRecorder() }) { Text("打开行车记录仪") }
+                TextButton(onClick = { vm.finishDvrGuide(false) }) { Text("跳过") }
+            }
+        },
+        confirmButton = { TextButton(onClick = { vm.finishDvrGuide(true) }) { Text("已播放，继续采集") } },
+    )
     state.check?.let { report -> AlertDialog(onDismissRequest = vm::dismissCheck, title = { Text("只读权限自检") }, text = {
         Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             key(permissionGrantRevision) { permissionRows(context, requestRuntimePermission) }
@@ -606,10 +656,12 @@ private fun permissionRows(context: Context, requestRuntime: (String) -> Unit) {
         "android.permission.INSTALL_PACKAGES" to "静默安装应用",
         "android.permission.DUMP" to "系统诊断",
         "android.permission.READ_LOGS" to "读取系统日志",
-        "android.permission.CAR_SPEED" to "车速数据",
-        "android.permission.CAR_MILEAGE" to "里程数据",
-        "android.permission.CAR_ENERGY" to "能耗数据",
-        "android.permission.CAR_TIRES" to "胎压数据",
+        "android.car.permission.CAR_SPEED" to "车速数据",
+        "android.car.permission.CAR_MILEAGE" to "里程数据",
+        "android.car.permission.CAR_ENERGY" to "能耗数据",
+        "android.car.permission.CAR_TIRES" to "胎压数据",
+        "android.car.permission.CAR_INFO" to "车辆基本信息",
+        "android.car.permission.CAR_VENDOR_EXTENSION" to "车机扩展属性（方向盘输入）",
     )
     permissions.forEach { (permission, label) ->
         val granted = (permission == "android.permission.MANAGE_EXTERNAL_STORAGE" && Build.VERSION.SDK_INT < 30) || Collector.granted(context, permission)

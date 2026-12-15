@@ -27,9 +27,11 @@ dist/
 log/
 .edge-profile/
 **/.edge-profile/
+others/
 docs/会话上下文*
 docs/车机操作记录.md
 docs/车机信息.md
+docs/车机开发上下文.local.md
 # Retired one-off migration scripts
 tools/patch_*.py
 tools/build_demo.py

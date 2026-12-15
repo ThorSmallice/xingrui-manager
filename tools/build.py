@@ -88,7 +88,7 @@ def main():
                 cwd=ROOT,env=env,check=True,capture_output=True,text=True,encoding='utf-8',errors='replace')
             print(result.stdout)
             match = re.search(
-                r'(?:Signer #1|V\d+(?:\.\d+)? Signer): certificate SHA-256 digest: ([0-9a-fA-F]+)',
+                r'(?:Signer #1:?\s+certificate SHA-256 digest:|V\d+(?:\.\d+)? Signer:\s+certificate SHA-256 digest:)\s*([0-9a-fA-F]+)',
                 result.stdout,
             )
             if not match:

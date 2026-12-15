@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -23,6 +24,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.xingrui.manager.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 
 /** Observe the actual Dialog window, including events which do not pass through Activity.dispatch. */
 internal class WheelDialogInputBinding(window: Window, private val capture: WheelInputCapture) : AutoCloseable {
@@ -85,6 +88,7 @@ internal fun WheelCaptureDialog(
     onReady: () -> Unit,
     onTick: () -> Unit,
     onSample: (WheelInputSample) -> Unit,
+    onVehicleChannel: (String) -> Unit = {},
     onConfirm: () -> Unit,
     onRetry: () -> Unit,
     onSkip: () -> Unit,
@@ -97,6 +101,18 @@ internal fun WheelCaptureDialog(
         val currentReady = rememberUpdatedState(onReady)
         val currentTick = rememberUpdatedState(onTick)
         val capture = remember { WheelInputCapture { currentSample.value(it) } }
+        val app = LocalContext.current.applicationContext
+        val currentChannel = rememberUpdatedState(onVehicleChannel)
+        LaunchedEffect(capture, app) {
+            val vehicle = WheelVehicleInput(app)
+            try {
+                val status = runInterruptible(Dispatchers.IO) {
+                    vehicle.open { sample -> if (capture.active) currentSample.value(sample) }
+                }
+                currentChannel.value(status)
+                kotlinx.coroutines.awaitCancellation()
+            } finally { vehicle.close() }
+        }
         WheelDialogInputHost(capture,
             onBound = { currentReady.value() },
             onUnavailable = { currentFinish.value(WheelFinishReason.NO_UI) },
@@ -132,11 +148,13 @@ internal fun WheelCaptureDialog(
                     }
                     Text(status, color = if (state.phase == WheelGuidePhase.TIMEOUT) Alive.Amber else Alive.Blue,
                         style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("wheel-status"))
+                    Text(state.vehicleChannel, style = MaterialTheme.typography.bodySmall, color = Alive.Muted)
                     state.samples.firstOrNull()?.let { first ->
                         val detail = if (first.kind == "key") {
                             "${KeyEvent.keyCodeToString(first.keyCode)} · keyCode ${first.keyCode} · scanCode ${first.scanCode}\n" +
                                 "按下 ${state.samples.count { it.action == KeyEvent.ACTION_DOWN }} / 松开 ${state.samples.count { it.action == KeyEvent.ACTION_UP }}"
-                        } else "滚轮轴 scroll ${first.axisScroll} / vertical ${first.axisVertical} / horizontal ${first.axisHorizontal}"
+                        } else if (first.kind == "vehicle-property") "车辆属性 ${first.propertyId} · 值 ${first.propertyValue} · 仅为用户操作时的变化候选"
+                        else "滚轮轴 scroll ${first.axisScroll} / vertical ${first.axisVertical} / horizontal ${first.axisHorizontal}"
                         Text("$detail\n设备 ${first.deviceId} · 输入来源 0x${first.source.toString(16)}",
                             style = MaterialTheme.typography.bodySmall, color = Alive.Muted, modifier = Modifier.testTag("wheel-sample"))
                     }

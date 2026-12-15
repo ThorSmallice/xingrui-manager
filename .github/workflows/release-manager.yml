@@ -1,6 +1,9 @@
 name: XingRui Manager GitHub Release
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'xingrui-v*'
 permissions:
   contents: write
 jobs:
@@ -35,6 +38,10 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "notes=$notes" >> "$GITHUB_OUTPUT"
           echo "tag=$expected" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "$expected" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match configured version $expected." >&2
+            exit 1
+          fi
       - name: Configure release signing key
         shell: bash
         env:
@@ -47,6 +54,8 @@ jobs:
           echo "$XR_PLATFORM_CERT_BASE64" | base64 --decode > "$RUNNER_TEMP/platform.x509.pem"
           echo "XR_PLATFORM_KEY=$RUNNER_TEMP/platform.pk8" >> "$GITHUB_ENV"
           echo "XR_PLATFORM_CERT=$RUNNER_TEMP/platform.x509.pem" >> "$GITHUB_ENV"
+      - name: Verify release source
+        run: ./gradlew :xingrui-manager:assembleDebug :xingrui-manager:testDebugUnitTest :xingrui-manager:lintDebug --console=plain
       - name: Build signed release package
         run: python tools/build.py --platform-only --skip-checks
       - name: Prepare versioned release assets

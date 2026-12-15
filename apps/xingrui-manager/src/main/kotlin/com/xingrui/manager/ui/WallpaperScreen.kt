@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.os.Environment
+import android.widget.VideoView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,6 +81,7 @@ class WallpaperViewModel(app: Application) : AndroidViewModel(app) {
     private val mutable = MutableStateFlow(WallpaperState())
     internal val state = mutable.asStateFlow()
     private var job: Job? = null
+    fun message(text: String) { mutable.update { it.copy(message = text) } }
 
     init { refresh() }
 
@@ -186,8 +189,7 @@ class WallpaperViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun selectAllWallpapers() = mutable.update { it.copy(selectedWallpapers = it.wallpapers.map(File::getAbsolutePath).toSet()) }
     fun preview(file: File) {
-        mutable.update { it.copy(preview = if (file.extension.equals("mp4", true)) null else file, message = "") }
-        if (file.extension.equals("mp4", true)) openVideoWallpaperPreview(file)
+        mutable.update { it.copy(preview = file, message = "") }
     }
 
     fun importAndSet() {
@@ -232,15 +234,18 @@ class WallpaperViewModel(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         if (file.extension.equals("mp4", true)) {
             app.getSharedPreferences(VideoWallpaperPrefs.FILE, 0).edit()
-                .putString(VideoWallpaperPrefs.VIDEO_PATH, file.absolutePath).apply()
+                .putString(VideoWallpaperPrefs.VIDEO_PATH, file.absolutePath)
+                .remove(VideoWallpaperPrefs.LAST_ERROR).apply()
+            val active = WallpaperManager.getInstance(app).wallpaperInfo?.component ==
+                ComponentName(app, VideoWallpaperService::class.java)
+            if (active) return "已切换动态壁纸，返回桌面后播放；播放错误会在壁纸页显示"
             withContext(Dispatchers.Main) { openVideoWallpaperPreview(file) }
             return "已打开动态壁纸系统预览，请在系统界面确认设为桌面壁纸"
         }
         withContext(Dispatchers.IO) {
-            WallpaperManager.getInstance(app).setStream(
-                Files.newInputStream(file.toPath(), StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS),
-                null, true, WallpaperManager.FLAG_SYSTEM,
-            )
+            Files.newInputStream(file.toPath(), StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS).use { input ->
+                WallpaperManager.getInstance(app).setStream(input, null, true, WallpaperManager.FLAG_SYSTEM)
+            }
         }
         return "已设为桌面壁纸"
     }
@@ -253,8 +258,8 @@ class WallpaperViewModel(app: Application) : AndroidViewModel(app) {
         val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
             .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(app, VideoWallpaperService::class.java))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { app.startActivity(intent) }
-            .onFailure { mutable.update { it.copy(message = "无法打开动态壁纸预览：${it.message.orEmpty()}") } }
+        try { app.startActivity(intent) }
+        catch (error: Exception) { throw IOException("无法打开动态壁纸预览：${error.message.orEmpty()}", error) }
     }
 }
 
@@ -381,7 +386,15 @@ fun WallpaperScreen(vm: WallpaperViewModel = viewModel()) {
     state.preview?.let { file ->
         Dialog(onDismissRequest = vm::dismissPreview, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
-                MediaThumbnail(file, Modifier.fillMaxSize(), showVideoMark = false)
+                if (file.extension.equals("mp4", true)) {
+                    AndroidView(factory = { context ->
+                        VideoView(context).apply {
+                            setVideoPath(file.absolutePath)
+                            setOnPreparedListener { media -> media.isLooping = true; media.setVolume(0f, 0f); start() }
+                            setOnErrorListener { _, _, _ -> vm.message("此视频无法预览，请检查 MP4 编码"); true }
+                        }
+                    }, modifier = Modifier.fillMaxSize(), onReset = null, onRelease = { it.stopPlayback() })
+                } else MediaThumbnail(file, Modifier.fillMaxSize(), showVideoMark = false)
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = .72f)).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("桌面壁纸预览 · ${file.name}", color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)

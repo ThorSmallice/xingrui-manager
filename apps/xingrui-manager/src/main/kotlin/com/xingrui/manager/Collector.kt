@@ -25,9 +25,10 @@ internal object DiagnosticCommands {
         "pm list packages -f -U", "pm list packages -3", "pm list features", "pm list libraries", "pm list users",
         "settings list global", "settings list secure", "settings list system", "df -k", "mount",
         "ls -al /storage", "ls -l /dev/block/by-name", "sm list-volumes all", "wm size", "wm density", "getevent -pl",
-        "ip addr", "ip route", "service list", "dumpsys -l", "cmd -l", "dumpsys car_service", "dumpsys sensorservice",
+        "ip addr", "ip route", "ip neigh", "ss -tunap", "service list", "dumpsys -l", "cmd -l", "dumpsys car_service", "dumpsys sensorservice",
         "dumpsys activity services", "dumpsys activity", "dumpsys GeelyInputDispatcherService",
         "dumpsys package com.flyme.auto.keyserver", "dumpsys package com.geely.inputservice",
+        "dumpsys package com.longhorn.dvr",
         "logcat -d -v threadtime", "dmesg",
         "dumpsys audio", "dumpsys media.audio_flinger", "dumpsys media.audio_policy", "dumpsys media_session", "dumpsys input",
         "ls -la /storage", "ls -la /mnt/media_rw", "ls -la /mnt/runtime/write"
@@ -107,7 +108,8 @@ object Collector {
         runBlocking { collect(context, root, profile, listener) }
 
     internal suspend fun collect(context: Context, root: File?, profile: Int, listener: Listener?,
-                                 wheelGuide: (suspend () -> String)? = null): Result {
+                                 wheelGuide: (suspend () -> String)? = null,
+                                 dvrGuide: (suspend () -> String)? = null): Result {
         val result = Result()
         try {
             val full = profile == PROFILE_FULL
@@ -165,7 +167,7 @@ object Collector {
                             "${it.label}: ${it.root.path}, removable=${it.removable}, readable=${it.readable}"
                         }
                 },
-                Stage("17-dvr.txt", "探测行车记录仪", "DVR 属性 / 应用元数据 / 录像目录名 / 日志；不读取录像内容") { dvrReport(context) },
+                Stage("17-dvr.txt", "连接并查看行车记录仪录像", "用户查看一段已录制视频后，记录网络 / 连接 / DVR 日志和候选目录；不读取录像内容") { "" },
                 Stage("18-display-capabilities.txt", "盘点车机显示与硬件能力", "屏幕模式 / 编解码器 / Wi-Fi、USB / PiP、多窗口") { HeadUnitDiagnostics.capabilities(context) },
                 Stage("19-audio-input.txt", "诊断车机音频路由与媒体按键", "音频焦点 / 活动流分类 / 输入设备映射；不录制音频或按键事件") { HeadUnitDiagnostics.audioAndInput(context) }
             )
@@ -176,9 +178,14 @@ object Collector {
             ) else emptyList()
             val total = stages.size + wheelFiles.size + postGuide.size + 1
             for ((index, stage) in stages.withIndex()) {
-                runInterruptible(Dispatchers.IO) {
+                val dvrGuideNote = if (full && stage.name == "17-dvr.txt") {
                     try { listener?.onStage(index, total, stage.label, stage.detail) } catch (_: Exception) { }
-                    write(dir, stage.name, stage.content())
+                    dvrGuide?.invoke() ?: "未提供前台交互引导（后台采集）"
+                } else null
+                runInterruptible(Dispatchers.IO) {
+                    if (dvrGuideNote == null) try { listener?.onStage(index, total, stage.label, stage.detail) } catch (_: Exception) { }
+                    val content = if (dvrGuideNote != null) dvrReport(context, dvrGuideNote) else stage.content()
+                    write(dir, stage.name, content)
                 }
             }
             if (full) {
@@ -221,8 +228,12 @@ object Collector {
         append("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
         append("Build 指纹: ${Build.FINGERPRINT}\n系统版本: ${Build.DISPLAY}\nABI: ${Build.SUPPORTED_ABIS.contentToString()}\n")
         append("应用 UID: ${android.os.Process.myUid()}\n应用版本: ${Apks.currentVersionCode(context)}\n")
-        for (permission in listOf("WRITE_SECURE_SETTINGS", "DUMP", "READ_LOGS", "INSTALL_PACKAGES", "WRITE_MEDIA_STORAGE"))
-            append("$permission: ${if (granted(context, "android.permission.$permission")) "已授予" else "未授予"}\n")
+        for (permission in listOf("WRITE_SECURE_SETTINGS", "DUMP", "READ_LOGS", "INSTALL_PACKAGES", "WRITE_MEDIA_STORAGE",
+            "android.car.permission.CAR_SPEED", "android.car.permission.CAR_MILEAGE", "android.car.permission.CAR_ENERGY",
+            "android.car.permission.CAR_TIRES", "android.car.permission.CAR_INFO", "android.car.permission.CAR_VENDOR_EXTENSION")) {
+            val name = if (permission.startsWith("android.car.")) permission else "android.permission.$permission"
+            append("$permission: ${if (granted(context, name)) "已授予" else "未授予"}\n")
+        }
         if (Build.VERSION.SDK_INT >= 30) append("全部文件访问: ${Environment.isExternalStorageManager()}\n")
         append("安装方式: ${Apks.modeText(context)}\n")
         append("权限是否授予不用于推断平台签名。签名证书仅导出公开证书 SHA-256。\n")
@@ -259,7 +270,13 @@ object Collector {
         if (isEmpty()) append("（无可读的公开权限 XML）\n")
     }
 
-    private fun dvrReport(context: Context): String = buildString {
+    private fun dvrReport(context: Context, guideNote: String): String = buildString {
+        append("### 用户操作\n$guideNote\n")
+        append("说明: 以下只读采集网络连接状态、应用元数据、日志及候选目录名称；不读取录像文件内容。\n")
+        append(records("ip addr", "ip route", "ip neigh", "ss -tunap"))
+        append(record("dumpsys package com.longhorn.dvr", 15_000, CAP_8M))
+        append("\n### 播放后的卷和挂载状态\n")
+        append(records("sm list-volumes all", "mount", "ls -la /storage"))
         fun filtered(command: String, terms: List<String>, last: Int = 1000): String {
             val cmd = run(command, 15_000, CAP_8M)
             return "### $command (exit=${cmd.code}, timeout=${cmd.timeout})\n" +
@@ -277,7 +294,9 @@ object Collector {
                 append("${file.name}\t${if (file.isDirectory) "<DIR>" else Storage.size(context, file.length())}\t${Storage.time(file.lastModified())}\n")
             if (children.size > 50) append("…\n")
         }
-        append(filtered("logcat -d -v threadtime", listOf("dvr", "dashcam", "record"), 300))
+        append(filtered("logcat -d -v threadtime", listOf(
+            "dvr", "dashcam", "record", "longhorn", "wifimanager", "wificlientmodeimpl", "connectivityservice", "networkagent", "wlan"
+        ), 500))
     }
 
     @JvmStatic fun granted(context: Context, permission: String): Boolean = try {

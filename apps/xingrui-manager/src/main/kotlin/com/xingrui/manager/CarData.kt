@@ -177,7 +177,7 @@ object CarData {
         }
     }
 
-    private class CarApi {
+    internal class CarApi {
         private var car: Any? = null
         private var manager: Any? = null
         private var failure = ""
@@ -197,7 +197,12 @@ object CarData {
                         if (connected == false) {
                             try { type.getMethod("connect").invoke(car) } catch (_: NoSuchMethodException) { }
                             var attempts = 0
-                            while (attempts++ < 20 && type.getMethod("isConnected").invoke(car) == false) Thread.sleep(100)
+                            while (attempts++ < 40 && type.getMethod("isConnected").invoke(car) == false) Thread.sleep(100)
+                            if (type.getMethod("isConnected").invoke(car) == false) {
+                                adapter.failure = "CarService 连接超时，请检查服务绑定与权限"
+                                adapter.close()
+                                return adapter
+                            }
                         }
                     } catch (_: NoSuchMethodException) { }
                     adapter.manager = try { type.getMethod("getCarManager", String::class.java).invoke(car, "property") }
@@ -213,16 +218,25 @@ object CarData {
 
             private fun create(type: Class<*>, context: Context): Any? {
                 val handler = Handler(Looper.getMainLooper())
+                // Android 9 calls this listener unconditionally from its connection callback.
+                val connection = object : android.content.ServiceConnection {
+                    override fun onServiceConnected(name: android.content.ComponentName, service: android.os.IBinder) { }
+                    override fun onServiceDisconnected(name: android.content.ComponentName) { }
+                }
+                var failure: Throwable? = null
                 for (method in type.methods.filter { it.name == "createCar" && Modifier.isStatic(it.modifiers) }.sortedBy { it.parameterCount }) {
                     val parameters = method.parameterTypes
                     val args: Array<Any?> = when {
                         parameters.size == 1 && parameters[0].isInstance(context) -> arrayOf(context)
                         parameters.size == 2 && parameters[0].isInstance(context) && parameters[1].isInstance(handler) -> arrayOf(context, handler)
-                        parameters.size == 2 && parameters[0].isInstance(context) && parameters[1].name == "android.content.ServiceConnection" -> arrayOf(context, null)
+                        parameters.size == 2 && parameters[0].isInstance(context) && parameters[1].name == "android.content.ServiceConnection" -> arrayOf(context, connection)
+                        parameters.size == 3 && parameters[0].isInstance(context) && parameters[1].name == "android.content.ServiceConnection" && parameters[2].isInstance(handler) -> arrayOf(context, connection, handler)
                         else -> continue
                     }
-                    try { method.invoke(null, *args)?.let { return it } } catch (_: ReflectiveOperationException) { }
+                    try { method.invoke(null, *args)?.let { return it } }
+                    catch (error: ReflectiveOperationException) { failure = error }
                 }
+                failure?.let { throw it }
                 return null
             }
         }
@@ -270,6 +284,7 @@ object CarData {
             failure = if (cause is SecurityException) "无车辆数据读取权限：${cause.message.orEmpty()}" else "Car API：${cause.message ?: cause.javaClass.simpleName}"
         }
         fun error(): String = failure
+        fun propertyManager(): Any? = manager
         fun close() {
             val previous = car
             manager = null
@@ -285,7 +300,7 @@ object CarData {
             if (unsupported || Thread.currentThread().isInterrupted) return Float.NaN
             val result = Collector.run("cmd car_service property get $property $area", 1500, 8192)
             val lower = result.out.lowercase(Locale.ROOT)
-            if (listOf("can't find service", "unknown command", "usage").any { it in lower }) unsupported = true
+            if (listOf("can't find service", "unknown command", "no shell command implementation", "usage").any { it in lower }) unsupported = true
             val value = if (result.code == 0 && !result.timeout) CarValueParser.parse(result.out) else Float.NaN
             if (!value.isFinite()) failure = when {
                 unsupported -> "cmd car_service 未提供可读属性接口"
@@ -300,7 +315,7 @@ object CarData {
 
     @JvmStatic fun probe(context: Context): String = buildString {
         append("车机数据接入自检（只读）\nandroid.car.jar: ${if (File(CAR_JAR).isFile) "存在" else "不存在"}\n")
-        for (permission in listOf("CAR_SPEED", "CAR_MILEAGE", "CAR_ENERGY", "CAR_TIRES"))
+        for (permission in listOf("CAR_SPEED", "CAR_MILEAGE", "CAR_ENERGY", "CAR_TIRES", "CAR_INFO", "CAR_VENDOR_EXTENSION"))
             append("android.car.permission.$permission: ${if (Collector.granted(context, "android.car.permission.$permission")) "已授予" else "未授予"}\n")
         val api = CarApi.open(context)
         try {

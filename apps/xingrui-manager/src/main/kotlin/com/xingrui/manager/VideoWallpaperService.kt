@@ -4,6 +4,9 @@ import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
 import android.media.MediaPlayer
 import android.util.Log
+import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
 import java.io.File
 
 /** Looped, silent MP4 wallpaper renderer used by Android's own live-wallpaper preview/confirmation. */
@@ -14,12 +17,31 @@ class VideoWallpaperService : WallpaperService() {
 
     private inner class VideoEngine : Engine() {
         private var player: MediaPlayer? = null
+        private val main = Handler(Looper.getMainLooper())
+        private val preferences by lazy { getSharedPreferences(VideoWallpaperPrefs.FILE, MODE_PRIVATE) }
+        private var surface: SurfaceHolder? = null
+        private var loadedPath: String? = null
+        private var destroyed = false
+        private val reload = Runnable {
+            val holder = surface
+            if (!destroyed && holder?.surface?.isValid == true &&
+                preferences.getString(VideoWallpaperPrefs.VIDEO_PATH, null) != loadedPath) startVideo(holder)
+        }
+        private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == VideoWallpaperPrefs.VIDEO_PATH) main.post(reload)
+        }
+
+        override fun onCreate(holder: SurfaceHolder) {
+            super.onCreate(holder)
+            preferences.registerOnSharedPreferenceChangeListener(preferenceListener)
+        }
         // Treat a newly-created surface as visible until WallpaperManager reports otherwise.
         // MIUI's live-wallpaper preview can deliver the surface before its first visibility event.
         private var visible = true
 
         override fun onVisibilityChanged(visible: Boolean) {
             this.visible = visible
+            if (visible) reload.run()
             Log.i(TAG, "visibility=$visible")
             val active = player ?: return
             runCatching { if (visible && isPrepared && !active.isPlaying) active.start() else if (!visible && isPrepared && active.isPlaying) active.pause() }
@@ -29,6 +51,7 @@ class VideoWallpaperService : WallpaperService() {
 
         override fun onSurfaceCreated(holder: SurfaceHolder) {
             super.onSurfaceCreated(holder)
+            surface = holder
             Log.i(TAG, "surface created valid=${holder.surface.isValid}")
             startVideo(holder)
         }
@@ -39,12 +62,17 @@ class VideoWallpaperService : WallpaperService() {
         }
 
         override fun onSurfaceDestroyed(holder: SurfaceHolder) {
+            surface = null
             Log.i(TAG, "surface destroyed")
             stopVideo()
             super.onSurfaceDestroyed(holder)
         }
 
         override fun onDestroy() {
+            destroyed = true
+            surface = null
+            preferences.unregisterOnSharedPreferenceChangeListener(preferenceListener)
+            main.removeCallbacks(reload)
             stopVideo()
             super.onDestroy()
         }
@@ -57,6 +85,7 @@ class VideoWallpaperService : WallpaperService() {
                 fail("找不到已选中的视频壁纸文件")
                 return
             }
+            loadedPath = path
             val next = MediaPlayer()
             player = next
             try {
@@ -64,6 +93,7 @@ class VideoWallpaperService : WallpaperService() {
                 next.setVolume(0f, 0f)
                 next.setOnPreparedListener { media ->
                     if (player === media) {
+                        if (!holder.surface.isValid) return@setOnPreparedListener
                         isPrepared = true
                         Log.i(TAG, "video prepared; visible=$visible size=${media.videoWidth}x${media.videoHeight}")
                         runCatching { media.setSurface(holder.surface); if (visible) media.start() }
@@ -104,6 +134,7 @@ class VideoWallpaperService : WallpaperService() {
         }
 
         private fun stopVideo() {
+            loadedPath = null
             val old = player ?: return
             player = null
             isPrepared = false

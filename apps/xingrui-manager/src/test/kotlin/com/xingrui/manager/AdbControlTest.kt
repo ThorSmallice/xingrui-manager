@@ -7,7 +7,8 @@ import org.junit.Test
 
 class AdbControlTest {
     private fun snap(setting: Boolean, adbd: Boolean, usb: String = "", persist: String = "") =
-        AdbSnapshot(setting = setting, adbdRunning = adbd, usbConfig = usb, persistUsbConfig = persist)
+        AdbSnapshot(setting = setting, adbdRunning = adbd, usbConfig = usb, persistUsbConfig = persist,
+            usbState = usb, usbConnected = true, usbConfigured = true)
 
     @Test fun usbFunctionParsingAcceptsCompositeAndRejectsLookalikes() {
         assertTrue(AdbSnapshot.containsAdb("adb"))
@@ -20,9 +21,16 @@ class AdbControlTest {
 
     @Test fun effectiveRequiresAdbdAndAdbUsbFunction() {
         assertTrue(snap(true, true, "adb", "adb").effective)
-        assertTrue(snap(true, true, "", "mtp,adb").effective)
+        assertFalse("persistent configuration is not runtime state", snap(true, true, "", "mtp,adb").effective)
         assertFalse("adbd stopped but function configured", snap(true, false, "adb", "adb").effective)
         assertFalse("adbd running but no adb function", snap(true, true, "mtp", "mtp").effective)
+    }
+
+    @Test fun persistedAdbRequestIsNotEvidenceOfAnAttachedHostOrWorkingUsbConnection() {
+        val before = AdbSnapshot(false, false, "mtp", "adb", usbState = "mtp", usbConnected = false)
+        val after = AdbSnapshot(true, true, "mtp,adb", "adb", usbState = "mtp,adb", usbConnected = false)
+        assertEquals(AdbResult.APPLIED, AdbControl.evaluate(true, true, before, after).result)
+        assertFalse(after.usbConnected == true)
     }
 
     @Test fun acceptedWriteThatOnlyChangedTheSettingIsNotApplied() {
@@ -47,6 +55,14 @@ class AdbControlTest {
         assertFalse(outcome.message.contains("已开启（"))
     }
 
+    @Test fun missingRuntimeReadbackCannotBeReportedAsSuccessfullyApplied() {
+        val before = AdbSnapshot(false, false, "mtp", "adb")
+        val after = AdbSnapshot(true, true, "adb", "adb")
+        val outcome = AdbControl.evaluate(true, true, before, after)
+        assertEquals(AdbResult.ACCEPTED_NOT_APPLIED, outcome.result)
+        assertTrue(outcome.message.contains("无法读取完整"))
+    }
+
     @Test fun rejectedWriteReportsPermissionInsteadOfSuccess() {
         val outcome = AdbControl.evaluate(true, false, snap(false, false, "mtp", "mtp"), snap(false, false, "mtp", "mtp"))
         assertEquals(AdbResult.REJECTED, outcome.result)
@@ -57,7 +73,8 @@ class AdbControlTest {
     @Test fun normalEnableAndDisableAreApplied() {
         val enabled = AdbControl.evaluate(true, true, snap(false, false, "mtp", "mtp"), snap(true, true, "adb", "adb"))
         assertEquals(AdbResult.APPLIED, enabled.result)
-        assertTrue(enabled.message.contains("USB 调试已开启"))
+        assertTrue(enabled.message.contains("系统 ADB 功能已就绪"))
+        assertTrue(enabled.message.contains("连通性尚未验证"))
         val disabled = AdbControl.evaluate(false, true, snap(true, true, "adb", "adb"), snap(false, false, "mtp", "mtp"))
         assertEquals(AdbResult.APPLIED, disabled.result)
         assertTrue(disabled.message.contains("USB 调试已关闭"))

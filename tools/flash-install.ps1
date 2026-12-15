@@ -69,7 +69,14 @@ function Find-Apk {
         Write-Host "  找不到指定 APK：$explicit" -ForegroundColor Red
         Pause-Exit 1
     }
-    foreach ($n in @('xingrui-manager.apk')) {
+    $configuredVersion = [regex]::Match(
+        (Get-Content (Join-Path $Root 'apps/xingrui-manager/build.gradle.kts') -Raw),
+        'versionName\s*=\s*"([^"]+)"'
+    ).Groups[1].Value
+    $names = @()
+    if ($configuredVersion) { $names += "xingrui-manager-system-$configuredVersion.apk" }
+    $names += @('xingrui-manager-system.apk', 'xingrui-manager.apk')
+    foreach ($n in $names) {
         $p = Join-Path $Root "dist\$n"
         if (Test-Path $p) { return (Resolve-Path $p).Path }
     }

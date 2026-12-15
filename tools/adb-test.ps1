@@ -112,6 +112,13 @@ if ($online.Count -eq 0) {
     Log ""
     Log "!! 没有在线设备。先在车机「系统 → ADB 调试」打开开关，再用 USB 线连电脑；"
     Log "   无线调试请加 -Ip <车机IP>（车机热点网段常见 172.20.10.x）。"
+    if ($devices -match "(?m)^\S+\s+unauthorized\b") {
+        Log "   设备已枚举但尚未授权：检查车机上的 USB 调试确认提示，再重新运行测试。"
+    } elseif ($devices -match "(?m)^\S+\s+offline\b") {
+        Log "   设备已枚举但当前离线：检查数据线、USB 端口和车机 ADB 状态。"
+    } else {
+        Log "   adb devices -l 未发现在线车机。设备显示 ADB 已开启不代表电脑已通过 USB 建立通信。"
+    }
 } elseif ($script:serial -eq "") {
     if ($online.Count -gt 1) {
         Log ""
@@ -129,6 +136,9 @@ if ($online.Count -eq 0) {
 Add-Section "设备信息"
 Run "型号 / 版本" "getprop ro.product.model; getprop ro.product.device; getprop ro.build.version.release; getprop ro.build.display.id"
 Run "ADB 开关" "settings get global adb_enabled"
+Run "ADB 守护进程状态" "getprop init.svc.adbd"
+Run "当前 USB 功能配置" "getprop sys.usb.config; getprop sys.usb.state"
+Run "USB 线连接与主机配置" "getprop sys.usb.connected; getprop sys.usb.configured"
 Run "App 是否安装" "pm path com.xingrui.manager"
 Run "App 版本" "dumpsys package com.xingrui.manager | grep -E 'versionName|versionCode|firstInstallTime'"
 Run "App 关键权限" "dumpsys package com.xingrui.manager | grep -E 'WRITE_SECURE_SETTINGS|DUMP|READ_LOGS|INSTALL_PACKAGES|android.car.permission'"
@@ -170,6 +180,8 @@ $vol = $script:lastOut
 Log ""
 Log ("- cmd car_service property: " + $(if ((LooksLikeValue $speed) -or (LooksLikeValue $odo)) { "可用（仪表可接 VHAL）" } else { "不可用（App 走 Car API 反射）" }))
 Log ("- 外置卷: " + $(if ($vol -match "public:") { "检测到（见上）" } else { "未检测到" }))
+Log ("- 电脑 ADB 通信: " + $(if ($online.Count -gt 0) { "设备在线，请检查授权状态和后续 shell 探针" } elseif ($devices -match "(?m)^\S+\s+unauthorized\b") { "设备已枚举，等待电脑端确认授权" } else { "尚未检测到在线设备" }))
+Log "- adb_enabled、adbd 状态和 sys.usb 运行态不能单独证明电脑已成功连接车机。"
 Log ("- App 权限: " + $(if ($script:adb) { "见上面 dumpsys package 段" } else { "未连接" }))
 Log ""
 Log ("日志已保存: " + $logFile)

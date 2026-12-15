@@ -15,8 +15,13 @@ internal data class WheelInputSample(
     val axisVertical: Float = 0f,
     val axisHorizontal: Float = 0f,
     val eventTimeMs: Long = 0L,
+    val propertyId: Int = 0,
+    val propertyValue: Int = 0,
+    val propertyTimestampNanos: Long = 0L,
 ) {
     fun reportLine(): String = when (kind) {
+        "vehicle-property" -> "kind=vehicle-property,propertyId=$propertyId,areaId=0,value=$propertyValue," +
+            "propertyTimestampNanos=$propertyTimestampNanos,eventTimeMs=$eventTimeMs"
         "key" -> "kind=key,keyCode=$keyCode,scanCode=$scanCode,deviceId=$deviceId," +
             "source=0x${source.toString(16)},action=${if (action == 0) "DOWN" else "UP"}," +
             "repeat=$repeatCount,eventTimeMs=$eventTimeMs"
@@ -54,6 +59,7 @@ internal data class WheelGuideState(
     val results: List<WheelControlResult> = emptyList(),
     val finished: Boolean = false,
     val keyHeld: Boolean = false,
+    val vehicleChannel: String = "车辆通道连接中…",
 ) {
     val control: WheelControl get() = WheelControl.entries[index]
     val canConfirm: Boolean get() = phase == WheelGuidePhase.RECEIVED && samples.isNotEmpty() && !keyHeld && !finished
@@ -98,6 +104,8 @@ internal class WheelCaptureSession(private val startedAtMs: Long) {
         prepare(nowMs)
     }
 
+    fun vehicleChannel(status: String) { if (!state.finished) state = state.copy(vehicleChannel = status) }
+
     fun tick(nowMs: Long) {
         if (!started || state.finished) return
         val phase = when {
@@ -134,6 +142,11 @@ internal class WheelCaptureSession(private val startedAtMs: Long) {
                 val axes = listOf(sample.axisScroll, sample.axisVertical, sample.axisHorizontal)
                 if (sample.action != 8 || axes.any { !it.isFinite() } || axes.all { it == 0f }) return
                 if (first != null && (first.kind != sample.kind || first.deviceId != sample.deviceId || first.source != sample.source)) return
+            }
+            "vehicle-property" -> {
+                if (sample.propertyId !in setOf(557872225, 557872226, 557872227, 557872228, 557872232, 557872532, 557872805, 557872815)) return
+                if (sample.propertyTimestampNanos <= 0) return
+                if (first != null && (first.kind != sample.kind || first.propertyId != sample.propertyId)) return
             }
             else -> return
         }
@@ -183,6 +196,7 @@ internal class WheelCaptureSession(private val startedAtMs: Long) {
         return buildString {
             append(header())
             append("startedAtEpochMs=$startedAtMs\n")
+            append("vehicleChannel=${state.vehicleChannel}\n")
             append("status=${if (confirmed == WheelControl.entries.size) "complete" else if (confirmed > 0) "partial" else "skipped"}\n")
             append("reason=$finishReason\nconfirmed=$confirmed/${WheelControl.entries.size}\n")
             state.results.forEach { result ->
@@ -203,7 +217,7 @@ internal class WheelCaptureSession(private val startedAtMs: Long) {
             held = false
             started = false
         } else {
-            state = WheelGuideState(index = state.index + 1, results = results)
+            state = WheelGuideState(index = state.index + 1, results = results, vehicleChannel = state.vehicleChannel)
             prepare(nowMs)
         }
     }
